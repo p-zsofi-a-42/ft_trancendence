@@ -8,19 +8,34 @@
     }"
   >
     <CustomUserList
-      :list="players.map((player: Player) => player.user)"
+      :list="playerUsers"
       :capacity="nPlayers"
+      :owner-id="ownerId"
+      :can-kick="isGameOwner"
+      @kick="emit('kick', $event.companyId)"
     />
-
-    <p v-if="!players.length">No Players</p>
   </UCard>
 </template>
 
 <script setup lang="ts">
 import type { Player } from "#shared/types/game";
+import { computed } from "vue";
 
-defineProps<{
+const props = defineProps<{
   players: Player[];
   nPlayers: number;
+  ownerId: string | number;
+  isGameOwner: boolean;
+}>();
+
+const playerUsers = computed(() =>
+  props.players.map((player) => ({
+    ...player.user,
+    companyId: player.id,
+  })),
+);
+
+const emit = defineEmits<{
+  kick: [companyId: number];
 }>();
 </script>

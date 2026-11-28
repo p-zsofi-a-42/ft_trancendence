@@ -15,6 +15,26 @@
         />
         <div class="ml-auto flex gap-2">
           <slot name="trailing" :user="item.user" />
+          <UBadge
+            v-if="
+              ownerId != null && String(item.user.id) === String(props.ownerId)
+            "
+            color="warning"
+            variant="subtle"
+            class="items-center gap-1"
+          >
+            <UIcon name="i-lucide-crown" />
+            Owner
+          </UBadge>
+          <UButton
+            v-if="
+              canKick &&
+              ownerId != null &&
+              String(item.user.id) !== String(props.ownerId)
+            "
+            label="Kick"
+            @click="emit('kick', item.user)"
+          />
         </div>
       </template>
 
@@ -36,12 +56,14 @@
 import { computed } from "vue";
 import type { UserSummary } from "#shared/types/friends";
 
-const { onlineIds } = usePresence();
-
 const props = defineProps<{
   list: T[];
   capacity?: number;
+  ownerId?: string | number;
+  canKick?: boolean;
 }>();
+
+const { onlineIds } = usePresence();
 
 const items = computed(() => {
   const count = Math.max(
@@ -54,4 +76,8 @@ const items = computed(() => {
     key: props.list[index]?.id ?? `empty-${index}`,
   }));
 });
+
+const emit = defineEmits<{
+  kick: [player: T];
+}>();
 </script>

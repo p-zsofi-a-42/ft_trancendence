@@ -10,6 +10,7 @@
     <template #settings>
       <FoyerOverviewSettings
         :game-code="props.gameCode"
+        :is-game-owner="String(props.ownerId) === String(props.userId)"
         v-model="settingsModel"
       />
     </template>
@@ -18,6 +19,9 @@
       <FoyerOverviewPlayers
         :players="players"
         :n-players="settingsModel.nPlayers"
+        :owner-id="props.ownerId"
+        :is-game-owner="String(props.ownerId) === String(props.userId)"
+        @kick="kickPlayer"
       />
     </template>
 
@@ -54,8 +58,12 @@ import type { SplitterItem } from "@nuxt/ui";
 import type { Game, Player } from "#shared/types/game";
 import { toDisplayString } from "vue";
 
+const toast = useToast();
+
 const props = defineProps<{
   gameCode: string;
+  ownerId: string | number;
+  userId?: string | number;
 }>();
 
 const settingsModel = defineModel<Game>({
@@ -69,9 +77,44 @@ let players = ref(
   }),
 );
 
+// FETCH FRIENDS LIST
+const { data } = useFetch<FriendEntry[]>("/api/friends", {
+  key: "friends-list",
+  default: () => [],
+});
+
+// Friends list
+const friends = computed(() =>
+  (data.value ?? []).filter((f) => f.friendship === "friends"),
+);
+
 let socket: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let closedByUs = false;
+
+async function kickPlayer(companyId: number) {
+  try {
+    await $fetch("/api/company/kick", {
+      method: "POST",
+      body: {
+        gameCode: props.gameCode,
+        companyId,
+      },
+    });
+
+    toast.add({
+      title: "Success",
+      description: "Player has been successfully kicked.",
+      color: "success",
+    });
+  } catch (error) {
+    toast.add({
+      title: "Could not kick player",
+      description: getApiErrorMessage(error, "Failed to kick player."),
+      color: "error",
+    });
+  }
+}
 
 async function connectWebSocket() {
   // Fresh Ticket on every connection attempt
@@ -90,11 +133,26 @@ async function connectWebSocket() {
   socket.onmessage = async (event) => {
     const payloadEvent = JSON.parse(event.data);
     console.log(`Event received: ${JSON.stringify(payloadEvent)}`);
-    if (payloadEvent.type == "joined")
+
+    if (
+      payloadEvent.type === "kicked" &&
+      String(payloadEvent.userId) === String(props.userId)
+    ) {
+      toast.add({
+        title: "Removed from foyer",
+        description: "The foyer owner kicked you from the game.",
+        color: "warning",
+      });
+      await navigateTo("/play");
+      return;
+    }
+
+    if (payloadEvent.type === "joined" || payloadEvent.type === "kicked")
       players.value = await $fetch<Player[]>(
         `/api/game/${props.gameCode}/players`,
         { method: "GET" },
       );
+
     if (payloadEvent.type === "settings_updated") {
       settingsModel.value = payloadEvent.game;
     }
@@ -114,16 +172,6 @@ onBeforeUnmount(() => {
   if (reconnectTimer) clearTimeout(reconnectTimer);
   socket?.close();
 });
-
-// FETCH FRIENDS LIST
-const { data } = useFetch<FriendEntry[]>("/api/friends", {
-  key: "friends-list",
-  default: () => [],
-});
-
-const friends = computed(() =>
-  (data.value ?? []).filter((f) => f.friendship === "friends"),
-); // Friends list
 
 const overviewItems: SplitterItem[] = [
   {

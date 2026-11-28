@@ -14,6 +14,7 @@
       class="flex flex-col gap-4"
       :state="settingsModel"
       :schema="settingsSchema"
+      :disabled="!props.isGameOwner"
       @submit="submit"
     >
       <FormFieldNumber
@@ -77,6 +78,7 @@ const toast = useToast();
 
 const props = defineProps<{
   gameCode: string;
+  isGameOwner: boolean;
 }>();
 
 const settingsModel = defineModel<Game>({
