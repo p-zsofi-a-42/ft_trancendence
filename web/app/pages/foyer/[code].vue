@@ -19,6 +19,7 @@
               :game-code="gameCode"
               :owner-id="settings.creatorId"
               :user-id="user?.id"
+              :is-game-owner="isGameOwner"
               :players="players"
               :companies="companies"
               v-model="settings"
