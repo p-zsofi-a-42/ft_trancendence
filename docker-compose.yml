@@ -3,7 +3,6 @@ name: transcendence
 services:
   user-db:
     # Builds db/user/Dockerfile: schema plus first admin, created on first start of an empty volume.
-    container_name: user_db
     build:
       context: ./db
       dockerfile: user/Dockerfile
