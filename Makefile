@@ -11,6 +11,48 @@
 	test test-auth-restart \
 	help
 
+# ---------HELP-------------
+help:
+	@printf '\n\033[1;36mDevelopment\033[0m\n'
+	@printf '  \033[2;37m%-24s\033[0m %s\n' \
+		"dev"              "Start development with hot reload" \
+		"dev-view"         "Run development interactively with exposed ports" \
+		"logs"             "Follow development logs" \
+		"prod"             ""
+
+	@printf '\033[1;36mLifecycle\033[0m\n'
+	@printf '  \033[2;37m%-24s\033[0m %s\n' \
+		"stop"             "Stop development containers" \
+		"stop-prod"        "" \
+		"down"             "Stop and remove development containers" \
+
+	@printf '\033[1;36mData & Maintenance\033[0m\n'
+	@printf '  \033[2;37m%-24s\033[0m %s\n' \
+		"init-db"           "Initialize database schemas" \
+		"reset-all-data"    "Delete persistent application data and reinitialize databases" \
+		"clean-cache"       "Remove disposable dependency volumes" \
+		"flush-redis"       "Clear Redis database cache"
+
+	@printf '\033[1;36mTesting\033[0m\n'
+	@printf '  \033[2;37m%-24s\033[0m %s\n' \
+		"test"              "Run automated tests" \
+		"test-auth-restart" "Test authentication across container restarts"
+
+	@printf '\n\033[1;36mRebuilds\033[0m\n'
+	@printf '  \033[32m%-24s\033[0m %s\n' \
+		"restart"           "When observing weird behaviour or temporary problems, no build" \
+		"rebuild"           "After Dockerfile or application image changes" \
+		"rebuild-prod"      ""
+	@printf '  \033[33m%-24s\033[0m %s\n' \
+		"clean-rebuild"     "When dependency volumes might be stale" \
+		"clean-rebuild-prod" "" \
+		"no-cache-rebuild"  "When Docker build cache might cause problems"
+	@printf '  \033[31m%-24s\033[0m %s\n' \
+		"full-rebuild"      "Rebuild from scratch, deleting persistent data" \
+		"full-rebuild-prod" ""
+
+	@printf '\n'
+
 # Development
 dev:
 	bash ./setup.sh --if-needed
@@ -134,45 +176,3 @@ test-auth-restart:
 # Just in case runtime has issues with cached data
 flush-redis:
 	docker compose exec -T redis redis-cli FLUSHDB
-
-# ---------HELP-------------
-help:
-	@printf '\n\033[1;36mDevelopment\033[0m\n'
-	@printf '  \033[2;37m%-24s\033[0m %s\n' \
-		"dev"              "Start development with hot reload" \
-		"dev-view"         "Run development interactively with exposed ports" \
-		"logs"             "Follow development logs" \
-		"prod"             ""
-
-	@printf '\033[1;36mLifecycle\033[0m\n'
-	@printf '  \033[2;37m%-24s\033[0m %s\n' \
-		"stop"             "Stop development containers" \
-		"stop-prod"        "" \
-		"down"             "Stop and remove development containers" \
-
-	@printf '\033[1;36mData & Maintenance\033[0m\n'
-	@printf '  \033[2;37m%-24s\033[0m %s\n' \
-		"init-db"           "Initialize database schemas" \
-		"reset-all-data"    "Delete persistent application data and reinitialize databases" \
-		"clean-cache"       "Remove disposable dependency volumes" \
-		"flush-redis"       "Clear Redis database cache"
-
-	@printf '\033[1;36mTesting\033[0m\n'
-	@printf '  \033[2;37m%-24s\033[0m %s\n' \
-		"test"              "Run automated tests" \
-		"test-auth-restart" "Test authentication across container restarts"
-
-	@printf '\n\033[1;36mRebuilds\033[0m\n'
-	@printf '  \033[32m%-24s\033[0m %s\n' \
-		"restart"           "When observing weird behaviour or temporary problems, no build" \
-		"rebuild"           "After Dockerfile or application image changes" \
-		"rebuild-prod"      ""
-	@printf '  \033[33m%-24s\033[0m %s\n' \
-		"clean-rebuild"     "When dependency volumes might be stale" \
-		"clean-rebuild-prod" "" \
-		"no-cache-rebuild"  "When Docker build cache might cause problems"
-	@printf '  \033[31m%-24s\033[0m %s\n' \
-		"full-rebuild"      "Rebuild from scratch, deleting persistent data" \
-		"full-rebuild-prod" ""
-
-	@printf '\n'
