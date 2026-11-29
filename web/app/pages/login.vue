@@ -52,6 +52,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       return;
     }
     await useUserSession().fetch();
+    await refreshNuxtData();
     await navigateTo("/profile");
   } catch (err) {
     const message = (err as { data?: { message?: string } }).data?.message ?? "Login failed";
