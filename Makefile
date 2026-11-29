@@ -54,11 +54,11 @@ help:
 	@printf '\n'
 
 # Development
-dev:
+dev: stop-prod
 	bash ./setup.sh --if-needed
 	docker compose --profile dev up -d --build web-dev
 
-dev-view:
+dev-view: stop-prod
 	bash ./setup.sh --if-needed
 	docker compose --profile dev run --service-ports --rm --build web-dev
 
@@ -67,10 +67,10 @@ logs:
 	docker compose --profile dev logs -f user-dev postgres
 
 # Production
-prod:
+prod: stop
 	bash ./setup.sh --if-needed
-	docker compose up -d --build web && \
-		printf '\033[0;36mProduction site: http://localhost:3000\033[0m\n'
+	@docker compose up -d --build web && \
+		printf '\n\n\033[0;36mProduction site: http://localhost:3000\033[0m\n'
 
 # Stop / Down
 stop:
@@ -92,10 +92,10 @@ restart-prod: stop-prod
 
 # ---------Rebuilds-------------
 # Normal rebuild: stops containers and recreates them, but keeps every named volume
-rebuild:
+rebuild: stop-prod
 	docker compose --profile dev up -d --build --force-recreate web-dev
 
-rebuild-prod:
+rebuild-prod: stop
 	docker compose up -d --build --force-recreate web
 
 # Clean dependency volumes and rebuild
@@ -149,11 +149,11 @@ reset-all-data:
 
 # Initialize both database schemas after a database volume is recreated.
 init-db:
-	docker compose up -d postgres game-db
-	@until docker compose exec -T postgres pg_isready \
-		-U "$$(docker compose exec -T postgres printenv POSTGRES_USER)" \
-		-d "$$(docker compose exec -T postgres printenv POSTGRES_DB)"; do sleep 1; done
-	docker compose exec -T postgres sh -c \
+	docker compose up -d user-db game-db
+	@until docker compose exec -T user-db pg_isready \
+		-U "$$(docker compose exec -T user-db printenv POSTGRES_USER)" \
+		-d "$$(docker compose exec -T user-db printenv POSTGRES_DB)"; do sleep 1; done
+	docker compose exec -T user-db sh -c \
 		'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < db/schema.sql
 
 	@until docker compose exec -T game-db pg_isready \
