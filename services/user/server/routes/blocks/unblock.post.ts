@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { publishFriendsChanged } from '~/utils/redis'
 
 // @brief UNBLOCKING USER
 //
@@ -18,8 +19,10 @@ export default defineEventHandler(async (event) => {
   }
 
   // QUERY TO REMOVE BLOCK ENTRY FROM DATABASE
-  await db.delete(blocks).where(
+  const rows = await db.delete(blocks).where(
     and(eq(blocks.blockerId, userId), eq(blocks.blockedId, Number(id))),
-  )
+  ).returning({ id: blocks.blockerId })
+  if (rows.length > 0)
+    await publishFriendsChanged(userId)
   return { id, friendship: 'none' }
 })

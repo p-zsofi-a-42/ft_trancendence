@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { publishFriendsChanged } from '~/utils/redis'
 
 // Declines a pending friend request for the authenticated user from the specified requester ID
 // Removes whole db entry in friend table?
@@ -29,5 +30,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'No pending request from this user' })
   }
 
+  await publishFriendsChanged(userId, Number(id))
   return { id, friendship: 'declined' }
 })
