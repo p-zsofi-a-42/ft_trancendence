@@ -18,7 +18,10 @@ async function watchOwnFriends(userId: string, peer: any) {
   let w = ownWatchers.get(userId)
   if (!w) {
     const ready = subReady.then(() => sub.subscribe(ownChannel(userId), () => {
-      for (const p of ownWatchers.get(userId)?.peers ?? []) resync(p)
+      for (const p of ownWatchers.get(userId)?.peers ?? []) {
+        p.send(JSON.stringify({ type: 'friends' }))
+        resync(p)
+      }
     }))
     w = { peers: new Set(), ready }
     ownWatchers.set(userId, w)
