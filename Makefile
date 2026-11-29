@@ -13,9 +13,11 @@
 
 # Development
 dev:
+	bash ./setup.sh --if-needed
 	docker compose --profile dev up -d --build web-dev
 
 dev-view:
+	bash ./setup.sh --if-needed
 	docker compose --profile dev run --service-ports --rm --build web-dev
 
 # Logs
@@ -24,6 +26,7 @@ logs:
 
 # Production
 prod:
+	bash ./setup.sh --if-needed
 	docker compose up -d --build web && \
 		printf '\033[0;36mProduction site: http://localhost:3000\033[0m\n'
 
