@@ -90,6 +90,8 @@ services:
   # Redis service for pub/sub and caching
   redis:
     image: redis:7-alpine
+    tmpfs:
+      - /data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
