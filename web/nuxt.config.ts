@@ -25,6 +25,8 @@ export default defineNuxtConfig({
       // Bind-mounted source (e.g. over NFS, or in some Docker setups) doesn't
       // emit inotify events, so fall back to polling for HMR to work.
       watch: { usePolling: true },
+      // The dev server is reached through Caddy on 8443, so the HMR websocket must connect there.
+      hmr: { clientPort: 8443 },
     },
   },
   css: ['~/assets/css/main.css'],
