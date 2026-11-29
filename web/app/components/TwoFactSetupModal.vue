@@ -13,6 +13,7 @@
         v-model="step"
         :items="steps"
         disabled
+        :ui="{ separator: 'bg-border-accented' }"
         class="mx-auto w-full max-w-sm"
       />
 
