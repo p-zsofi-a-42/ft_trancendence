@@ -8,7 +8,7 @@ const toast = useToast();
 const fields: AuthFormField[] = [
   { name: "login", type: "text", label: "Username or Email", placeholder: "Enter your username or email", required: true },
   { name: "password", type: "password", label: "Password", placeholder: "Enter your password", required: true },
-  { name: "remember", label: "Remember me", type: "checkbox" },
+  // { name: "remember", label: "Remember me", type: "checkbox" },
 ];
 
 const providers = [
