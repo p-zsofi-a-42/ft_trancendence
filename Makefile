@@ -109,7 +109,7 @@ clean-anonymous-volumes:
   
 # ---------Testing-------------
 test:
-	docker compose run --rm -T --no-deps web-tester
+	docker compose --profile test run --rm -T web-tester
 
 # Requires TEST_AUTH_USERNAME and TEST_AUTH_PASSWORD for an existing test user.
 # This target intentionally stops and starts the development Compose stack.

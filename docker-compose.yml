@@ -84,6 +84,8 @@ services:
     volumes: #1 sharing source code with container #2 separating the container's dependencies from host's
       - ./web:/app
       - web_tester_node_modules:/app/node_modules
+    profiles:
+      - test
 
   # Redis service for pub/sub and caching
   redis:
