@@ -9,7 +9,13 @@
       footer: 'border-t-2 border-border-accented',
     }"
   >
-    <p v-if="!friends.length">No Friends to invite :(</p>
+    <div
+      v-if="!friends.length"
+      class="flex h-full w-full flex-col items-center justify-center gap-2"
+    >
+      <UIcon name="i-lucide-ghost" class="size-20" />
+      <p class="text-sm">No friends to invite :(</p>
+    </div>
 
     <CustomUserList v-else :list="friends">
       <template #trailing="{ user }">
