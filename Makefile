@@ -12,12 +12,10 @@
 	help
 
 # Development
-# the og dev target
-#dev:
-#	docker compose --profile dev up --build web-dev
-
-#dev-view:
 dev:
+	docker compose --profile dev up -d --build web-dev
+
+dev-view:
 	docker compose --profile dev run --service-ports --rm --build web-dev
 
 # Logs
@@ -40,10 +38,9 @@ down:
 	docker compose --profile dev down --remove-orphans
 	docker compose down --remove-orphans
 
-# Restart existing containers
+# Restart existing containers without build, dev version restarts with dev-view version
 restart: stop
-	$(MAKE) dev
-#	docker compose --profile dev up web-dev
+	docker compose --profile dev run --service-ports --rm web-dev
 	
 restart-prod: stop-prod
 	docker compose up web
@@ -164,7 +161,7 @@ help:
 
 	@printf '\n\033[1;36mRebuilds\033[0m\n'
 	@printf '  \033[32m%-24s\033[0m %s\n' \
-		"restart"           "When observing weird behaviour or temporary problems" \
+		"restart"           "When observing weird behaviour or temporary problems, no build" \
 		"rebuild"           "After Dockerfile or application image changes" \
 		"rebuild-prod"      ""
 	@printf '  \033[33m%-24s\033[0m %s\n' \
