@@ -10,48 +10,23 @@
     <template #settings>
       <FoyerOverviewSettings
         :game-code="props.gameCode"
+        :is-game-owner="props.isGameOwner"
         v-model="settingsModel"
       />
     </template>
 
     <template #players>
-      <UCard
-        title="Players"
-        variant="foyer"
-        :ui="{
-          body: 'text-center',
-          header: 'border-b-2 border-border-accented',
-        }"
-      >
-        <CustomUserList :list="players.map((p: Player) => p.user)" />
-        <p v-if="!players.length">No Players</p>
-      </UCard>
+      <FoyerOverviewPlayers
+        :players="players"
+        :n-players="settingsModel.nPlayers"
+        :owner-id="props.ownerId"
+        :is-game-owner="props.isGameOwner"
+        @kick="kickPlayer"
+      />
     </template>
 
     <template #invite>
-      <UCard
-        title="Invite to Foyer"
-        variant="foyer"
-        :ui="{
-          root: 'flex h-full flex-col text-center',
-          body: 'flex flex-1 min-h-0 flex-col gap-2',
-          header: 'border-b-2 border-border-accented',
-          footer: 'border-t-2 border-border-accented',
-        }"
-      >
-        <p v-if="!friends.length">No Friends :(</p>
-
-        <CustomUserList :list="friends">
-          <template #trailing>
-            <UButton> Invite </UButton>
-          </template>
-        </CustomUserList>
-
-        <template #footer>
-          <p class="font-bold mb-2">Foyer Code</p>
-          <CustomCopyField :text="toDisplayString(gameCode)" label="Code" />
-        </template>
-      </UCard>
+      <FoyerOverviewInvite :game-code="props.gameCode" :players="players" />
     </template>
   </USplitter>
 </template>
@@ -59,10 +34,14 @@
 <script setup lang="ts">
 import type { SplitterItem } from "@nuxt/ui";
 import type { Game, Player } from "#shared/types/game";
-import { toDisplayString } from "vue";
+
+const toast = useToast();
 
 const props = defineProps<{
   gameCode: string;
+  ownerId: string | number;
+  userId?: string | number;
+  isGameOwner: boolean;
 }>();
 
 const settingsModel = defineModel<Game>({
@@ -79,6 +58,30 @@ let players = ref(
 let socket: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let closedByUs = false;
+
+async function kickPlayer(companyId: number) {
+  try {
+    await $fetch("/api/company/kick", {
+      method: "POST",
+      body: {
+        gameCode: props.gameCode,
+        companyId,
+      },
+    });
+
+    toast.add({
+      title: "Success",
+      description: "Player has been successfully kicked.",
+      color: "success",
+    });
+  } catch (error) {
+    toast.add({
+      title: "Could not kick player",
+      description: getApiErrorMessage(error, "Failed to kick player."),
+      color: "error",
+    });
+  }
+}
 
 async function connectWebSocket() {
   // Fresh Ticket on every connection attempt
@@ -97,11 +100,29 @@ async function connectWebSocket() {
   socket.onmessage = async (event) => {
     const payloadEvent = JSON.parse(event.data);
     console.log(`Event received: ${JSON.stringify(payloadEvent)}`);
-    if (payloadEvent.type == "joined")
+
+    if (
+      payloadEvent.type === "kicked" &&
+      String(payloadEvent.userId) === String(props.userId)
+    ) {
+      toast.add({
+        title: "Removed from foyer",
+        description: "The foyer owner kicked you from the game.",
+        color: "warning",
+      });
+      await navigateTo("/play");
+      return;
+    }
+
+    if (payloadEvent.type === "joined" || payloadEvent.type === "kicked")
       players.value = await $fetch<Player[]>(
         `/api/game/${props.gameCode}/players`,
         { method: "GET" },
       );
+
+    if (payloadEvent.type === "settings_updated") {
+      settingsModel.value = payloadEvent.game;
+    }
   };
 
   // Handle WebSocket close event
@@ -118,16 +139,6 @@ onBeforeUnmount(() => {
   if (reconnectTimer) clearTimeout(reconnectTimer);
   socket?.close();
 });
-
-// FETCH FRIENDS LIST
-const { data } = useFetch<FriendEntry[]>("/api/friends", {
-  key: "friends-list",
-  default: () => [],
-});
-
-const friends = computed(() =>
-  (data.value ?? []).filter((f) => f.friendship === "friends"),
-); // Friends list
 
 const overviewItems: SplitterItem[] = [
   {
