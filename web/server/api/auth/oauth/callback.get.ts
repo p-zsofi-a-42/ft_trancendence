@@ -1,7 +1,7 @@
 /**
  * callback has to finish a login that started in login.get.ts
  * Provider redirects us with:
-    On success: http://localhost:3000/api/auth/oauth/callback?code=<one-time code>&state=<state>
+    On success: https://localhost:8443/api/auth/oauth/callback?code=<one-time code>&state=<state>
     On denial: ...callback?error=access_denied&state=<state>
 */
 import { timingSafeEqual } from "node:crypto";
