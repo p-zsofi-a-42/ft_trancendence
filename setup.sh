@@ -57,11 +57,5 @@ TOKEN_KEY=$(openssl rand -hex 16)
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" ".env"
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" "web/.env"
 
-make dev
-
-docker compose exec -T postgres psql -U $db_user -d $db_name <db/schema.sql
-
-cat db/game/games.sql db/game/companies.sql db/game/rounds.sql db/game/round_results.sql | docker compose exec -T game-db psql -U $db_user -d $db_name
-
-make down
+make init-db
 make dev-view
