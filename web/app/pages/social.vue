@@ -1,21 +1,34 @@
 <script setup lang="ts">
 import type { FriendshipResult, SearchResult } from "#shared/types/friends";
 import type { TabsItem } from "@nuxt/ui";
+import type { FriendEntry } from "#shared/types/friends";
 
 const { data: user, error } = await useFetch("/api/auth/profile");
 if (error.value) {
   await navigateTo("/login");
 }
 
-const socialItems: TabsItem[] = [
+const { data: friends } = useFetch<FriendEntry[]>("/api/friends", {
+  key: "friends-list",
+  default: () => [],
+});
+const incomingCount = computed(
+  () => (friends.value ?? []).filter((f) => f.friendship === "incoming").length,
+);
+
+const socialItems = computed<TabsItem[]>(() => [
   {
     label: "Friends",
     slot: "friends",
   },
-  {
-    label: "Requests",
-    slot: "requests",
-  },
+{
+  label: "Requests",
+  slot: "requests",
+  badge: incomingCount.value
+    ? { label: incomingCount.value, color: "error", variant: "solid", size: "sm" }
+    : undefined,
+  ui: { trailingBadge: "font-bold rounded-full" },
+},
   {
     label: "Blocked",
     slot: "blocks",
@@ -24,8 +37,10 @@ const socialItems: TabsItem[] = [
     label: "Add a Friend",
     slot: "add",
   },
-];
+]);
+
 </script>
+
 
 <template>
   <UContainer class="h-full py-4">
