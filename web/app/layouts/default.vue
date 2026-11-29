@@ -147,6 +147,8 @@ useHead({
 
 /* Dark/Light mode*/
 const colorMode = useColorMode();
+colorMode.preference = "dark"
+
 function toggleTheme() {
   colorMode.preference = colorMode.value === "dark" ? "light" : "dark";
 }
