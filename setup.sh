@@ -19,7 +19,7 @@ if [ -e "$SETUP_FLAG" ]; then
 		exit 0
 	fi
 
-	read -r -p $'\033[0;33mSetup already exists. Overwrite configuration and regenerate secrets? \033[0;31mThis may invalidate sessions or OAuth tokens.\033[0m\033[0;33m [y/N] \033[0m' confirm
+	read -r -p $'\033[0;33mSetup already exists. Overwrite configuration and reset the Compose environment? \033[0;31mThis permanently deletes database, avatar, and dependency volumes and may invalidate sessions or OAuth tokens.\033[0m\033[0;33m [y/N] \033[0m' confirm
 	case "$confirm" in
 		[yY]|[yY][eE][sS]) rm -f "$SETUP_FLAG" ;;
 		*)
@@ -86,7 +86,8 @@ TOKEN_KEY=$(openssl rand -hex 16)
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" ".env"
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" "web/.env"
 
-make down
+# Reset volumes for default, dev, and test services.
+docker compose --profile dev --profile test down --volumes --remove-orphans
 make clean-cache # throwing away possibly outdated node dependencies
 docker compose --profile dev build web-dev user-dev game-dev
 
