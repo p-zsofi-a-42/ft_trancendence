@@ -1,7 +1,8 @@
+name: transcendence
+
 services:
   user-db:
     # Builds db/user/Dockerfile: schema plus first admin, created on first start of an empty volume.
-    container_name: user_db
     build:
       context: ./db
       dockerfile: user/Dockerfile
@@ -20,7 +21,6 @@ services:
       retries: 5
 
   game-db:
-    container_name: game_db
     image: postgres:16
     environment:
       POSTGRES_USER: ${GAME_DB_USER}
@@ -72,7 +72,6 @@ services:
         condition: service_healthy
   
   web-tester:
-    container_name: 42web-tester
     build:
       context: ./web
       target: tester
@@ -91,10 +90,14 @@ services:
     volumes: #1 sharing source code with container #2 separating the container's dependencies from host's
       - ./web:/app
       - web_tester_node_modules:/app/node_modules
+    profiles:
+      - test
 
   # Redis service for pub/sub and caching
   redis:
     image: redis:7-alpine
+    tmpfs:
+      - /data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -117,7 +120,6 @@ services:
     build:
       target: dev
       context: ./services/game
-    container_name: game_dev
     image: game_dev
     environment:
       DATABASE_URL: postgresql://${GAME_DB_USER}:${GAME_DB_PASSWORD}@game-db:5432/${GAME_DB_NAME}
@@ -142,7 +144,6 @@ services:
     build:
       context: ./services/user
       target: dev
-    container_name: user_dev
     image: user_dev
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@user-db:5432/${POSTGRES_DB}
@@ -169,7 +170,6 @@ services:
     build:
       context: ./web
       target: dev
-    container_name: web_dev
     image: web_dev
     environment:
       NUXT_USER_SERVICE_URL: http://user-dev:4000

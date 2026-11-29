@@ -1,4 +1,33 @@
 #!/bin/bash
+set -e
+
+SETUP_FLAG=".setup-complete"
+SKIP_IF_SETUP=0
+
+case "${1:-}" in
+	"") ;;
+	--if-needed) SKIP_IF_SETUP=1 ;;
+	*)
+		echo "Usage: $0 [--if-needed]" >&2
+		exit 2
+		;;
+esac
+
+if [ -e "$SETUP_FLAG" ]; then
+	if [ "$SKIP_IF_SETUP" -eq 1 ]; then
+		printf '\033[0;33mSetup already completed; skipping setup.\033[0m\n'
+		exit 0
+	fi
+
+	read -r -p $'\033[0;33mSetup already exists. Overwrite configuration and reset the Compose environment? \033[0;31mThis permanently deletes database, avatar, and dependency volumes and may invalidate sessions or OAuth tokens.\033[0m\033[0;33m [y/N] \033[0m' confirm
+	case "$confirm" in
+		[yY]|[yY][eE][sS]) rm -f "$SETUP_FLAG" ;;
+		*)
+			printf '\033[0;33mSetup unchanged.\033[0m\n'
+			exit 0
+			;;
+	esac
+fi
 
 ENV_EXAMPLE_ROOT="./.env.example"
 ENV_EXAMPLE_WEB="./web/.env.example"
@@ -12,9 +41,9 @@ cred_check() {
 	local secret_type=$1
 	local file_name="$SECRET_DIR/db_$(echo $secret_type | cut -c1-4).txt"
 
-	if [ $(cat $file_name) = "Remove_this_line_and_enter_the_Database_$secret_type" ]; then
+	if [ "$(cat "$file_name")" = "Remove_this_line_and_enter_the_Database_$secret_type" ]; then
 		echo -e "\033[0;31mChange the $secret_type in $file_name!\033[0m"
-		exit
+		exit 1
 	fi
 }
 
@@ -42,8 +71,8 @@ if [ -z "${db_name}" ]; then
 	db_name="$(cat $SECRET_NAME)"
 fi
 
-cp $ENV_EXAMPLE_ROOT .env
-cp $ENV_EXAMPLE_WEB web/.env
+cp "$ENV_EXAMPLE_ROOT" .env
+cp "$ENV_EXAMPLE_WEB" web/.env
 
 sed -i "s/your_database_user_here/${db_user}/" ".env"
 sed -i "s/your_database_password_here/${db_pass}/" ".env"
@@ -57,11 +86,10 @@ TOKEN_KEY=$(openssl rand -hex 16)
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" ".env"
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" "web/.env"
 
-make dev
+# Reset volumes for default, dev, and test services.
+docker compose --profile dev --profile test down --volumes --remove-orphans
+make clean-cache # throwing away possibly outdated node dependencies
+docker compose --profile dev build web-dev user-dev game-dev
 
-docker compose exec -T postgres psql -U $db_user -d $db_name <db/schema.sql
-
-cat db/game/games.sql db/game/companies.sql db/game/rounds.sql db/game/round_results.sql | docker compose exec -T game-db psql -U $db_user -d $db_name
-
-make down
-make dev-view
+make init-db
+touch "$SETUP_FLAG"

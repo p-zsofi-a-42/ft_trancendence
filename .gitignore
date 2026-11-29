@@ -10,5 +10,6 @@ coverage/
 TODO.md
 notes/
 secrets
+.setup-complete
 .venv/
 .vscode/
