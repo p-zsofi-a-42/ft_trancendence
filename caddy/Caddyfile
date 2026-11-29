@@ -1,0 +1,13 @@
+# Caddy terminates TLS for the browser. The web app is reached over plain HTTP on the Compose network.
+# Ports are unprivileged (8443/8080) so rootless Docker can publish them. The HTTP site redirects to the
+# HTTPS port explicitly.
+# `tls internal` issues the certificate from Caddy's local CA. For a public domain, replace `localhost`
+# with the domain, remove `tls internal`, and publish 443/80 instead.
+http://localhost:8080 {
+	redir https://localhost:8443{uri} permanent
+}
+
+https://localhost:8443 {
+	tls internal
+	reverse_proxy {$WEB_UPSTREAM}
+}

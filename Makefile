@@ -6,6 +6,9 @@
 
 COMPOSE_PROJECT_NAME ?= $(shell basename "$(CURDIR)")
 
+# Dev targets point Caddy at the hot-reload container instead of the production web container.
+DEV_ENV = WEB_UPSTREAM=web-dev:3000
+
 help:
 	@printf '%s\n' \
 		"Development: make dev | make dev-view | make logs | make stop | make restart" \
@@ -18,17 +21,16 @@ help:
 
 # run in development mode (hot-reload)
 dev:
-	docker compose --profile dev up -d --build web-dev
+	$(DEV_ENV) docker compose --profile dev up -d --build web-dev caddy
 
 logs:
 	docker compose --profile dev logs -f user-dev postgres
 
 dev-view:
-	docker compose --profile dev run --service-ports --rm --build web-dev
+	$(DEV_ENV) docker compose --profile dev up --build web-dev caddy
 
 prod:
-	docker compose up -d --build web
-
+	docker compose up -d --build web caddy
 down:
 	docker compose --profile dev down
 
@@ -36,13 +38,13 @@ stop:
 	docker compose --profile dev down --remove-orphans
 
 restart:
-	docker compose --profile dev up -d --force-recreate
+	$(DEV_ENV) docker compose --profile dev up -d --force-recreate
 
 # Safe container rebuild: stops containers and recreates them, but keeps every
 # named volume, including PostgreSQL and avatars.
 rebuild:
 	docker compose --profile dev down --remove-orphans
-	docker compose --profile dev up -d --build --force-recreate
+	$(DEV_ENV) docker compose --profile dev up -d --build --force-recreate
 
 rebuild-prod:
 	docker compose down --remove-orphans
@@ -50,7 +52,7 @@ rebuild-prod:
 
 # Compound cache rebuild: also removes disposable node_modules volumes.
 clean-rebuild: clean-cache
-	docker compose --profile dev up -d --build --force-recreate
+	$(DEV_ENV) docker compose --profile dev up -d --build --force-recreate
 
 clean-rebuild-prod: clean-cache
 	docker compose up -d --build --force-recreate
@@ -99,7 +101,7 @@ full-rebuild:
 	docker builder prune -f
 
 full-rebuild-dev: full-rebuild
-	docker compose --profile dev up -d --build --force-recreate
+	$(DEV_ENV) docker compose --profile dev up -d --build --force-recreate
 	@$(MAKE) init-db
 
 # Remove only anonymous volumes not attached to a container.
