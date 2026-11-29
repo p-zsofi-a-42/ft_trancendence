@@ -6,6 +6,7 @@ const toast = useToast();
 // Fetch blocked users from the API
 const { data, error, refresh } = useFetch<BlockedUser[]>("/api/blocks", {
   method: "GET",
+  key: "blocked-list",
 });
 
 // Compute the list of blocked users, defaulting to an empty array if no data is available

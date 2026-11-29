@@ -8,6 +8,7 @@
       :ui="{
         root: 'w-full flex-1 min-h-0 bg-bg rounded-2xl p-6',
         icon: 'bg-text',
+        separator: 'bg-border-accented',
         content: 'w-full flex-1 min-h-0',
       }"
     >

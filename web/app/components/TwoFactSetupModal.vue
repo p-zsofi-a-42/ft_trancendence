@@ -1,34 +1,56 @@
 <template>
-  <UModal v-model:open="open" title="Set up two-factor authentication" :ui="{ content: 'max-w-md' }">
+  <UModal
+    v-model:open="open"
+    title="Set up two-factor authentication"
+    :ui="{
+      content: 'max-w-md',
+      header: 'justify-center text-center',
+    }"
+  >
     <template #body>
-      <UStepper ref="stepper" v-model="step" :items="steps" disabled />
+      <UStepper
+        ref="stepper"
+        v-model="step"
+        :items="steps"
+        disabled
+        :ui="{ separator: 'bg-border-accented' }"
+        class="mx-auto w-full max-w-sm"
+      />
 
       <!-- Step 1: scan QR / copy secret -->
-      <div v-if="step === 0" class="flex flex-col items-center gap-4 py-4">
+      <div v-if="step === 0" class="flex flex-col items-center gap-4 py-4 text-center">
         <p class="text-sm text-muted">
           Scan this QR code with your authenticator app, or enter the secret manually.
         </p>
         <img v-if="qrDataUrl" :src="qrDataUrl" alt="TOTP QR code" class="h-48 w-48" />
-        <UFormField label="Secret (manual entry)">
-          <UInput :model-value="secret" readonly />
+        <UFormField
+          label="Secret (manual entry)"
+          class="w-full max-w-xs text-center"
+          :ui="{ labelWrapper: 'justify-center', label: 'w-full text-center' }"
+        >
+          <UInput :model-value="secret" readonly class="w-full text-center" />
         </UFormField>
         <UButton label="Continue" :disabled="!secret" @click="step = 1" />
       </div>
 
       <!-- Step 2: confirm the first code -->
-      <div v-else-if="step === 1" class="flex flex-col gap-4 py-4">
-        <UFormField label="Enter the 6-digit code from your app">
-          <UInput v-model="code" placeholder="123456" maxlength="6" />
+      <div v-else-if="step === 1" class="flex flex-col items-center gap-4 py-4 text-center">
+        <UFormField
+          label="Enter the 6-digit code from your app"
+          class="w-full max-w-xs text-center"
+          :ui="{ labelWrapper: 'justify-center', label: 'w-full text-center' }"
+        >
+          <UInput v-model="code" placeholder="123456" maxlength="6" class="w-full text-center" />
         </UFormField>
         <p v-if="confirmError" class="font-system-reply text-sm text-error">{{ confirmError }}</p>
-        <div class="flex gap-2">
+        <div class="flex justify-center gap-2">
           <UButton label="Back" variant="soft" @click="step = 0" />
           <UButton label="Confirm" :loading="confirming" @click="confirm" />
         </div>
       </div>
 
       <!-- Step 3: show recovery codes once -->
-      <div v-else class="flex flex-col gap-4 py-4">
+      <div v-else class="flex flex-col items-center gap-4 py-4 text-center">
         <p class="text-sm text-muted">
           Save these recovery codes somewhere safe. Each one can be used once if you lose
           access to your authenticator app.
@@ -36,7 +58,7 @@
         <p class="text-sm text-error">
 		  They will not be shown again.
         </p>
-        <ul class="grid grid-cols-2 gap-2 font-system-reply text-sm">
+        <ul class="grid w-full max-w-xs grid-cols-2 gap-2 font-system-reply text-sm">
           <li v-for="rc in recoveryCodes" :key="rc" class="rounded bg-elevated px-2 py-1">{{ rc }}</li>
         </ul>
         <UButton label="Done" @click="finish" />

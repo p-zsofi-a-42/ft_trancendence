@@ -4,7 +4,8 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/ui',
     'nuxt-auth-utils', // adds authentication utilities for Nuxt
-    '@nuxt/fonts',
+    '@nuxt/fonts', 
+	'@nuxtjs/color-mode',
   ],
   devtools: { enabled: true },
   nitro: { 
@@ -42,5 +43,10 @@ export default defineNuxtConfig({
       { name: 'Palanquin Dark', provider: 'google' },
       { name: 'Parisienne', provider: 'google' }, /*TESTING purposes*/ 
     ],
+  },
+  colorMode: {
+    preference: 'dark',
+    fallback: 'dark',
+    classSuffix: '',
   },
 })

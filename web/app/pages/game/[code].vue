@@ -51,7 +51,10 @@
             </div>
 
             <div
-              class="border-4 border-primary rounded-b-2xl text-center p-2 inset-1 z-10 bg-bg text-text"
+              :class="[
+                'border-4 border-primary rounded-b-2xl text-center p-2 inset-1 z-10 text-text',
+                remainingMs < 10000 ? 'bg-fancy-dark' : 'bg-bg',
+              ]"
             >
               <h1 class="text-3xl font-bold">{{ roundTimer }}</h1>
               <p>{{ currentRound }} / {{ maxRounds }}</p>

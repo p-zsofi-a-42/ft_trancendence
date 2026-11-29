@@ -1,117 +1,178 @@
-.PHONY: dev dev-view prod down stop restart \
-	rebuild rebuild-prod clean-rebuild clean-rebuild-prod full-rebuild full-rebuild-dev \
-	clean-cache clean-runtime reset-user-db reset-game-db reset-avatar reset-all-data \
-	init-db clean-anonymous-volumes help \
-  test test-login test-auth-restart
+.PHONY: help \
+	dev dev-view logs prod \
+	stop stop-prod down restart restart-prod \
+	rebuild rebuild-prod \
+	clean-rebuild clean-rebuild-prod \
+	full-rebuild full-rebuild-prod \
+	no-cache-rebuild \
+	clean-cache \
+	reset-all-data init-db  \
+	flush-redis \
+	test test-auth-restart \
+	help
 
-COMPOSE_PROJECT_NAME ?= $(shell basename "$(CURDIR)")
-
+# ---------HELP-------------
 help:
-	@printf '%s\n' \
-		"Development: make dev | make dev-view | make logs | make stop | make restart" \
-		"Safe rebuilds (database and avatars kept): make rebuild | make rebuild-prod" \
-		"Cache-clean rebuilds: make clean-rebuild | make clean-rebuild-prod" \
-		"Database reset: make reset-user-db | make reset-game-db | make reset-avatar" \
-		"All-data reset: make reset-all-data" \
-		"Explicit dataloss rebuild: make full-rebuild-dev" \
-		"Maintenance: make init-db | make clean-anonymous-volumes"
+	@printf '\n\033[1;36mDevelopment\033[0m\n'
+	@printf '  \033[2;37m%-24s\033[0m %s\n' \
+		"dev"              "Start development with hot reload" \
+		"dev-view"         "Run development interactively with exposed ports" \
+		"logs"             "Follow development logs" \
+		"prod"             ""
 
-# run in development mode (hot-reload)
-dev:
+	@printf '\033[1;36mLifecycle\033[0m\n'
+	@printf '  \033[2;37m%-24s\033[0m %s\n' \
+		"stop"             "Stop development containers" \
+		"stop-prod"        "" \
+		"down"             "Stop and remove development containers" \
+
+	@printf '\033[1;36mData & Maintenance\033[0m\n'
+	@printf '  \033[2;37m%-24s\033[0m %s\n' \
+		"init-db"           "Initialize database schemas" \
+		"reset-all-data"    "Delete persistent application data and reinitialize databases" \
+		"clean-cache"       "Remove disposable dependency volumes" \
+		"flush-redis"       "Clear Redis database cache"
+
+	@printf '\033[1;36mTesting\033[0m\n'
+	@printf '  \033[2;37m%-24s\033[0m %s\n' \
+		"test"              "Run automated tests" \
+		"test-auth-restart" "Test authentication across container restarts"
+
+	@printf '\n\033[1;36mRebuilds\033[0m\n'
+	@printf '  \033[32m%-24s\033[0m %s\n' \
+		"restart"           "When observing weird behaviour or temporary problems, no build" \
+		"rebuild"           "After Dockerfile or application image changes" \
+		"rebuild-prod"      ""
+	@printf '  \033[33m%-24s\033[0m %s\n' \
+		"clean-rebuild"     "When dependency volumes might be stale" \
+		"clean-rebuild-prod" "" \
+		"no-cache-rebuild"  "When Docker build cache might cause problems"
+	@printf '  \033[31m%-24s\033[0m %s\n' \
+		"full-rebuild"      "Rebuild from scratch, deleting persistent data" \
+		"full-rebuild-prod" ""
+
+	@printf '\n'
+
+# Development
+dev: stop-prod
+	bash ./setup.sh --if-needed
 	docker compose --profile dev up -d --build web-dev
 
+dev-view: stop-prod
+	bash ./setup.sh --if-needed
+	docker compose --profile dev run --service-ports --rm --build web-dev
+
+# Logs
 logs:
 	docker compose --profile dev logs -f user-dev postgres
 
-dev-view:
-	docker compose --profile dev run --service-ports --rm --build web-dev
+# Production
+prod: stop
+	bash ./setup.sh --if-needed
+	@docker compose up -d --build web && \
+		printf '\n\n\033[0;36mProduction site: http://localhost:3000\033[0m\n'
 
-prod:
-	docker compose up -d --build web
+# Stop / Down
+stop:
+	docker compose --profile dev stop
+
+stop-prod:
+	docker compose stop
 
 down:
-	docker compose --profile dev down
-
-stop:
 	docker compose --profile dev down --remove-orphans
-
-restart:
-	docker compose --profile dev up -d --force-recreate
-
-# Safe container rebuild: stops containers and recreates them, but keeps every
-# named volume, including PostgreSQL and avatars.
-rebuild:
-	docker compose --profile dev down --remove-orphans
-	docker compose --profile dev up -d --build --force-recreate
-
-rebuild-prod:
 	docker compose down --remove-orphans
-	docker compose up -d --build --force-recreate
 
-# Compound cache rebuild: also removes disposable node_modules volumes.
-clean-rebuild: clean-cache
-	docker compose --profile dev up -d --build --force-recreate
+# Restart existing containers without build, dev version restarts with dev-view version
+restart: stop
+	docker compose --profile dev run --service-ports --rm web-dev
+	
+restart-prod: stop-prod
+	docker compose up web
 
-clean-rebuild-prod: clean-cache
-	docker compose up -d --build --force-recreate
+# ---------Rebuilds-------------
+# Normal rebuild: stops containers and recreates them, but keeps every named volume
+rebuild: stop-prod
+	docker compose --profile dev up -d --build --force-recreate web-dev
 
-# Remove disposable dependency caches only. Database and avatar volumes survive.
+rebuild-prod: stop
+	docker compose up -d --build --force-recreate web
+
+# Clean dependency volumes and rebuild
+clean-rebuild: stop
+	$(MAKE) clean-cache
+	$(MAKE) rebuild
+
+clean-rebuild-prod: stop-prod
+	$(MAKE) clean-cache
+	$(MAKE) rebuild-prod
+
+# Full, detructive rebuild with data loss
+full-rebuild:
+	$(MAKE) reset-all-data
+	$(MAKE) rebuild
+
+full-rebuild-prod:
+	$(MAKE) reset-all-data
+	$(MAKE) rebuild-prod
+
+# Completely bypass Docker build cache
+no-cache-rebuild: stop
+	$(MAKE) clean-cache
+	docker compose --profile dev build --no-cache web-dev
+	docker compose --profile dev up -d --force-recreate web-dev
+	$(MAKE) restart
+
+no-cache-rebuild-prod: stop-prod
+	$(MAKE) clean-cache
+	docker compose build --no-cache web
+	docker compose up -d --force-recreate web
+	$(MAKE) restart
+
+# ---------Helpers-------------
+# Remove disposable dependency caches only
 clean-cache:
-	docker compose --profile dev down --remove-orphans
-	docker volume rm "$(COMPOSE_PROJECT_NAME)_web_node_modules" \
-		"$(COMPOSE_PROJECT_NAME)_user_node_modules" \
-		"$(COMPOSE_PROJECT_NAME)_game_node_modules" 2>/dev/null || true
+	$(MAKE) stop
+	$(MAKE) stop-prod
+	docker volume rm \
+		transcendence_web_node_modules \
+		transcendence_user_node_modules \
+		transcendence_game_node_modules 2>/dev/null || true
 
-# Redis is cache/runtime state. FLUSHALL removes keys without deleting volumes.
-clean-runtime:
-	docker compose up -d redis
-	docker compose exec -T redis redis-cli FLUSHALL
+# Resetting all data
+reset-all-data:
+	$(MAKE) down
+	docker volume rm transcendence_postgres_data 2>/dev/null || true
+	docker volume rm transcendence_game_data 2>/dev/null || true
+	docker volume rm transcendence_avatars 2>/dev/null || true
+	$(MAKE) init-db
 
 # Initialize both database schemas after a database volume is recreated.
 init-db:
-	docker compose up -d postgres game-db
-	@until docker compose exec -T postgres pg_isready -U "$$(docker compose exec -T postgres printenv POSTGRES_USER)" -d "$$(docker compose exec -T postgres printenv POSTGRES_DB)"; do sleep 1; done
-	docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < db/schema.sql
-	@until docker compose exec -T game-db pg_isready -U "$$(docker compose exec -T game-db printenv POSTGRES_USER)" -d "$$(docker compose exec -T game-db printenv POSTGRES_DB)"; do sleep 1; done
-	cat db/game/games.sql db/game/companies.sql db/game/rounds.sql db/game/round_results.sql | docker compose exec -T game-db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+	docker compose up -d user-db game-db
+	@until docker compose exec -T user-db pg_isready \
+		-U "$$(docker compose exec -T user-db printenv POSTGRES_USER)" \
+		-d "$$(docker compose exec -T user-db printenv POSTGRES_DB)"; do sleep 1; done
+	docker compose exec -T user-db sh -c \
+		'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < db/schema.sql
 
-# Narrow data resets.
-reset-user-db:
-	docker compose --profile dev down --remove-orphans
-	docker volume rm "$(COMPOSE_PROJECT_NAME)_postgres_data"
-	@$(MAKE) init-db
+	@until docker compose exec -T game-db pg_isready \
+		-U "$$(docker compose exec -T game-db printenv POSTGRES_USER)" \
+		-d "$$(docker compose exec -T game-db printenv POSTGRES_DB)"; do sleep 1; done
+	cat db/game/games.sql db/game/companies.sql \
+		db/game/rounds.sql db/game/round_results.sql | \
+		docker compose exec -T game-db sh -c \
+		'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-reset-game-db:
-	docker compose --profile dev down --remove-orphans
-	docker volume rm "$(COMPOSE_PROJECT_NAME)_game_data"
-	@$(MAKE) init-db
-
-reset-avatar:
-	docker compose --profile dev down --remove-orphans
-	docker volume rm "$(COMPOSE_PROJECT_NAME)_avatars"
-
-reset-all-data: reset-user-db reset-game-db reset-avatar
-
-# Explicit destructive rebuild. This removes containers and every named volume.
-full-rebuild:
-	docker compose --profile dev down --volumes --remove-orphans
-	docker compose build --no-cache
-	docker builder prune -f
-
-full-rebuild-dev: full-rebuild
-	docker compose --profile dev up -d --build --force-recreate
-	@$(MAKE) init-db
-
-# Remove only anonymous volumes not attached to a container.
-clean-anonymous-volumes:
-	docker volume ls --filter dangling=true --format '{{.Name}}'
-	docker volume prune -f
-  
 # ---------Testing-------------
 test:
-	docker compose run --rm -T --no-deps web-tester
+	docker compose --profile test run --rm -T web-tester
 
 # Requires TEST_AUTH_USERNAME and TEST_AUTH_PASSWORD for an existing test user.
 # This target intentionally stops and starts the development Compose stack.
 test-auth-restart:
 	bash web/test/e2e/auth-session-restart.sh
+
+# Just in case runtime has issues with cached data
+flush-redis:
+	docker compose exec -T redis redis-cli FLUSHDB

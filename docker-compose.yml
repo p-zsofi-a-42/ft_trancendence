@@ -1,19 +1,26 @@
+name: transcendence
+
 services:
-  postgres:
-    image: postgres:16
+  user-db:
+    # Builds db/user/Dockerfile: schema plus first admin, created on first start of an empty volume.
+    build:
+      context: ./db
+      dockerfile: user/Dockerfile
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - user_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB -h 127.0.0.1"]
       interval: 5s
       retries: 5
 
   game-db:
-    container_name: game_db
     image: postgres:16
     environment:
       POSTGRES_USER: ${GAME_DB_USER}
@@ -29,7 +36,7 @@ services:
   user:
     build: ./services/user
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@user-db:5432/${POSTGRES_DB}
       TOKEN_SECRET: ${TOKEN_SECRET}
       REDIS_URL: redis://redis:6379
       AVATAR_DIR: /data/avatars
@@ -37,7 +44,7 @@ services:
     volumes:
       - avatars:/data/avatars
     depends_on:
-      postgres:
+      user-db:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -65,7 +72,6 @@ services:
         condition: service_healthy
 
   web-tester:
-    container_name: 42web-tester
     build:
       context: ./web
       target: tester
@@ -84,10 +90,14 @@ services:
     volumes: #1 sharing source code with container #2 separating the container's dependencies from host's
       - ./web:/app
       - web_tester_node_modules:/app/node_modules
+    profiles:
+      - test
 
   # Redis service for pub/sub and caching
   redis:
     image: redis:7-alpine
+    tmpfs:
+      - /data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -110,10 +120,9 @@ services:
     build:
       target: dev
       context: ./services/game
-    container_name: game_dev
     image: game_dev
     environment:
-      DATABASE_URL: postgresql://${GAME_DB_USER}:${GAME_DB_PASSWORD}@game_db:5432/${GAME_DB_NAME}
+      DATABASE_URL: postgresql://${GAME_DB_USER}:${GAME_DB_PASSWORD}@game-db:5432/${GAME_DB_NAME}
       REDIS_URL: redis://redis:6379
       TOKEN_SECRET: ${TOKEN_SECRET}
     ports:
@@ -122,7 +131,7 @@ services:
       - ./services/game:/app
       - game_node_modules:/app/node_modules
     depends_on:
-      postgres:
+      user-db:
         condition: service_healthy
       game-db:
         condition: service_healthy
@@ -135,10 +144,9 @@ services:
     build:
       context: ./services/user
       target: dev
-    container_name: user_dev
     image: user_dev
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@user-db:5432/${POSTGRES_DB}
       TOKEN_SECRET: ${TOKEN_SECRET}
       REDIS_URL: redis://redis:6379
       AVATAR_DIR: /data/avatars
@@ -147,7 +155,7 @@ services:
       - user_node_modules:/app/node_modules
       - avatars:/data/avatars
     depends_on:
-      postgres:
+      user-db:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -162,7 +170,6 @@ services:
     build:
       context: ./web
       target: dev
-    container_name: web_dev
     image: web_dev
     environment:
       NUXT_USER_SERVICE_URL: http://user-dev:4000
@@ -193,7 +200,7 @@ services:
       - dev
 
 volumes:
-  postgres_data:
+  user_data:
     driver: local
   game_data:
     driver: local
