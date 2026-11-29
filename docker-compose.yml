@@ -44,7 +44,7 @@ services:
 
   web:
     build: ./web
-    # Environment variables for the Nuxt web service. Need the 'NUXT_' prefix 
+    # Environment variables for the Nuxt web service. Need the 'NUXT_' prefix
     # to be recognized by Nuxt.
     environment:
       NUXT_USER_SERVICE_URL: http://user:4000
@@ -63,13 +63,13 @@ services:
         condition: service_started
       redis:
         condition: service_healthy
-  
+
   web-tester:
     container_name: 42web-tester
     build:
       context: ./web
       target: tester
-    # Environment variables for the Nuxt web service. Need the 'NUXT_' prefix 
+    # Environment variables for the Nuxt web service. Need the 'NUXT_' prefix
     # to be recognized by Nuxt.
     environment:
       NUXT_USER_SERVICE_URL: http://user:4000

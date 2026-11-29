@@ -5,7 +5,7 @@ const props = withDefaults(
   defineProps<{
     label: string;
     name: string;
-    colors: string[];
+    colors: readonly string[];
     required?: boolean;
   }>(),
   { required: true },
@@ -31,7 +31,12 @@ const colorClasses: Record<string, string> = {
   >
     <template #default="{ error }">
       <InputErrorTT :error="error">
-        <fieldset class="flex flex-wrap gap-3">
+        <fieldset
+          class="flex flex-wrap gap-3 rounded-md p-2 w-fit"
+          :class="
+            error ? 'ring-2 ring-error ring-offset-2 ring-offset-bg-muted' : ''
+          "
+        >
           <label
             v-for="color in props.colors"
             :key="color"
@@ -43,7 +48,7 @@ const colorClasses: Record<string, string> = {
               type="radio"
               :name="props.name"
               :value="color"
-              :required="props.required"
+              :aria-required="props.required ? 'true' : undefined"
             />
             <span
               class="block size-4 rounded-full border border-border-muted/40 transition"
