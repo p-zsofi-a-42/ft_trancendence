@@ -1,6 +1,11 @@
 // Forwards login to the user service. Only this route creates the full Nuxt session;
 // if 2FA is required, it stashes a pending-auth marker instead (never logs the user in yet).
 export default defineEventHandler(async (event) => {
+  // if a user is logged in, we might want to handle that case (e.g., log them out or return an error)
+  const session = await getUserSession(event)
+  if (session?.user) {
+    clearUserSession(event)
+  }
   const body = await readBody(event)
   const { user, totpRequired, role } = await callUserService<{
     message: string
