@@ -7,7 +7,7 @@ Logged-in users see a green dot next to each **accepted friend** who is currentl
 - **Per-user presence in Redis:** each user has a sorted set of open browser connections. The user is online while at least one connection is fresh.
 - **Atomic transitions:** a Lua script decides when a user goes online or offline, and publishes only real changes.
 - **Push plus snapshots:** friends' changes are pushed over pub/sub. Each connection also gets a full snapshot on open and every 60 s, so stale state is corrected.
-- **Friend changes are applied immediately:** accepting, removing, or blocking a friend updates the affected sockets right away.
+- **Friend changes are applied immediately:** sending, accepting, declining, removing, blocking, or unblocking a friend updates the affected sockets and social lists right away.
 
 ## How it works
 
@@ -17,7 +17,7 @@ Logged-in users see a green dot next to each **accepted friend** who is currentl
 |------|------|---------|
 | `presence:user:<id>:conns` | sorted set | One member per open socket (`connId`), scored by the time of its last ping |
 | `presence:user:<id>` | pub/sub channel | `{"online":true}` or `{"online":false}` when the user's state changes |
-| `friends:changed:<id>` | pub/sub channel | Sent by the user service when user `<id>`'s friend list changes |
+| `friends:changed:<id>` | pub/sub channel | Sent by the user service when user `<id>`'s friends, requests, or blocks change |
 
 The key and channel names are built in [presence.ts](../web/server/utils/presence.ts).
 
@@ -49,15 +49,18 @@ Both scripts live in [presence.ts](../web/server/utils/presence.ts):
 
 ### Friend changes
 
-The user service publishes to `friends:changed:<id>` for both users involved, after the database change succeeds. The helper is `publishFriendsChanged` in [redis.ts](../services/user/server/utils/redis.ts). It is called from:
+The user service publishes to `friends:changed:<id>` for both users involved, after the database change succeeds. Unblocking publishes for the blocker only, and only when a block row was removed. The helper is `publishFriendsChanged` in [redis.ts](../services/user/server/utils/redis.ts). It is called from:
 
+- [add.post.ts](../services/user/server/routes/friends/add.post.ts)
 - [accept.post.ts](../services/user/server/routes/friends/accept.post.ts)
+- [decline.post.ts](../services/user/server/routes/friends/decline.post.ts)
 - [remove.post.ts](../services/user/server/routes/friends/remove.post.ts)
 - [block.post.ts](../services/user/server/routes/blocks/block.post.ts)
+- [unblock.post.ts](../services/user/server/routes/blocks/unblock.post.ts)
 
-On that event, the web service re-runs the snapshot steps for each open socket of that user. This re-reads the friend list and updates the friend subscriptions, so removed friends stop sending updates.
+On that event, the web service sends each open socket of that user a `{"type":"friends"}` message, then re-runs the snapshot steps for that socket. The snapshot re-reads the friend list and updates the friend subscriptions, so removed friends stop sending updates. The client refreshes its social lists when it receives the `friends` message.
 
-**Why only these three routes:** the presence set only contains accepted friends. Adding and declining a request only touch pending requests, and unblocking doesn't restore a friendship. Publishing from those routes would cost a Redis message without changing anything.
+**Why every route publishes:** the presence set only contains accepted friends, so most of these routes don't change presence. The same event also drives the social lists, and the Requests and Blocked tabs change on add, decline, and unblock. For presence, the resync finds no change in the friend subscriptions.
 
 ### Client
 
@@ -72,6 +75,7 @@ Server to client:
 ```json
 {"type":"snapshot","online":["12","15"]}
 {"type":"presence","userId":"12","online":true}
+{"type":"friends"}
 ```
 
 Client to server:
@@ -81,7 +85,7 @@ Client to server:
 {"type":"snapshot"}
 ```
 
-A `snapshot` replaces the whole online list. A `presence` message adds or removes one friend.
+A `snapshot` replaces the whole online list. A `presence` message adds or removes one friend. A `friends` message tells the client to refetch its social lists.
 
 ## Timing
 
@@ -111,13 +115,14 @@ The values live in [presence.ts](../web/server/utils/presence.ts).
 **User service**
 
 - [redis.ts](../services/user/server/utils/redis.ts): `publishFriendsChanged`
-- [accept.post.ts](../services/user/server/routes/friends/accept.post.ts), [remove.post.ts](../services/user/server/routes/friends/remove.post.ts), [block.post.ts](../services/user/server/routes/blocks/block.post.ts): publish calls
+- [add.post.ts](../services/user/server/routes/friends/add.post.ts), [accept.post.ts](../services/user/server/routes/friends/accept.post.ts), [decline.post.ts](../services/user/server/routes/friends/decline.post.ts), [remove.post.ts](../services/user/server/routes/friends/remove.post.ts), [block.post.ts](../services/user/server/routes/blocks/block.post.ts), [unblock.post.ts](../services/user/server/routes/blocks/unblock.post.ts): publish calls
 
 **Client**
 
-- [usePresence.ts](../web/app/composables/usePresence.ts): connection and online list
+- [usePresence.ts](../web/app/composables/usePresence.ts): connection, online list, and social list refresh on `friends`
 - [default.vue](../web/app/layouts/default.vue): start and stop on login and logout
 - [UserList.vue](../web/app/components/Custom/UserList.vue): green dot
+- [BlockedList.vue](../web/app/components/social/BlockedList.vue): keyed as `blocked-list` so it can be refreshed
 
 ## Design decisions
 
@@ -162,6 +167,8 @@ Use two accounts that are accepted friends, in two browser profiles.
 - [ ] Removing a friend stops their updates
 - [ ] Blocking a user stops updates in both directions
 - [ ] Unblocking does not restore the friendship
+- [ ] Sending, accepting, or declining a request updates the other account's Friends and Requests tabs without reload
+- [ ] Blocking or unblocking in one tab updates the Blocked tab in a second tab of the same account without reload
 - [ ] With Redis stopped, a friend change still succeeds and logs `Failed to publish friends:changed`
 - [ ] With the user service stopped, opening the socket closes it, and no connection entry is left in `presence:user:<id>:conns`
 - [ ] Logging out clears the green dots

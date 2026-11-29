@@ -15,8 +15,11 @@
         <div class="flex h-full flex-col">
           <div class="min-h-0 flex-1">
             <FoyerOverview
-              v-if="item?.value === 'overview'"
+              v-if="item?.value === 'overview' && settings"
               :game-code="gameCode"
+              :owner-id="settings.creatorId"
+              :user-id="user?.id"
+              :is-game-owner="isGameOwner"
               :players="players"
               :companies="companies"
               v-model="settings"
@@ -67,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import type { StepperItem } from "@nuxt/ui";
 import type { Player } from "#shared/types/game";
 
@@ -77,33 +80,10 @@ const route = useRoute();
 const { user } = useUserSession();
 const gameCode: string = String(route.params.code);
 const toast = useToast();
+const players = ref<Player[]>([]);
 
-let settings = ref<Game>();
-
-const { data: companies } = await useFetch<Company[]>(
-  () => `/api/game/${gameCode}/companies`,
-  { default: () => [] },
-);
-
-//
-// const players = computed<UserSummary[]>(() => {
-// 	const playersById = new Map<string, UserSummary>();
-//
-// 	for (const company of companies.value) {
-// 		const id = String(company.userId);
-//
-// 		playersById.set(id, {
-// 			id,
-// 			name:
-// 				id === String(user.value?.id)
-// 					? (user.value?.name ?? `Player ${id}`)
-// 					: `Player ${id}`,
-// 		});
-// 	}
-//
-// 	return [...playersById.values()];
-// });
-
+const stepper = useTemplateRef("stepper");
+const activeStep = ref("overview");
 const stepper_items = ref<StepperItem[]>([
   {
     title: "Foyer Setup",
@@ -121,8 +101,44 @@ const stepper_items = ref<StepperItem[]>([
     icon: "i-myOwn-gamepad-2",
   },
 ]);
-const stepper = useTemplateRef("stepper");
-const activeStep = ref("overview");
+
+let settings = ref<Game>();
+
+try {
+  const game = await $fetch<Game>(`/api/game/${gameCode}`, {
+    method: "GET",
+  });
+
+  settings.value = game;
+
+  if (game.status === "ongoing") navigateTo(`/game/${gameCode}`);
+  else if (game.status === "done") navigateTo(`/results/${gameCode}`);
+
+  players.value = await $fetch<Player[]>(`/api/game/${gameCode}/players`, {
+    method: "GET",
+  });
+} catch (error: any) {
+  console.log(`error: ${error.message}`);
+  toast.add({
+    title: "Failure",
+    description: error.statusMessage,
+    color: "error",
+  });
+  navigateTo("/play");
+}
+
+const isGameOwner = computed(
+  () =>
+    !!settings.value &&
+    !!user.value &&
+    String(settings.value.creatorId) === String(user.value.id),
+);
+
+const { data: companies } = await useFetch<Company[]>(
+  () => `/api/game/${gameCode}/companies`,
+  { default: () => [] },
+);
+
 async function startGame() {
   try {
     await $fetch(`/api/game/${gameCode}/start`, { method: "POST" });
@@ -136,30 +152,4 @@ async function startGame() {
   }
   navigateTo(`/game/${gameCode}`);
 }
-
-/* Provisional */
-try {
-  settings = ref<Game>(
-    await $fetch(`/api/game/${gameCode}`, { method: "GET" }),
-  );
-  if (settings.value.status === "ongoing") navigateTo(`/game/${gameCode}`);
-  else if (settings.value.status === "done") navigateTo(`/results/${gameCode}`);
-  // toast.add({
-  // 	title: "Info",
-  // 	description: "Game has already started",
-  // 	color: "info",
-  // });
-  let players = ref(
-    await $fetch<Player[]>(`/api/game/${gameCode}/players`, { method: "GET" }),
-  );
-} catch (error: any) {
-  console.log(`error: ${error.message}`);
-  // toast.add({
-  // 	title: "Failure",
-  // 	description: error.statusMessage,
-  // 	color: "danger",
-  // });
-  navigateTo("/play");
-}
-/**/
 </script>

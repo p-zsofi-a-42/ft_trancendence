@@ -2,6 +2,7 @@
 type PresenceMessage =
   | { type: 'snapshot', online: string[] }
   | { type: 'presence', userId: string, online: boolean }
+  | { type: 'friends' }
 
 const PING_MS = 30_000
 const SNAPSHOT_MS = 60_000
@@ -36,7 +37,9 @@ export function usePresence() {
 
   function handle(raw: string) {
     const msg = JSON.parse(raw) as PresenceMessage
-    if (msg.type === 'snapshot') {
+    if (msg.type === 'friends') {
+      refreshNuxtData(['friends-list', 'blocked-list'])
+    } else if (msg.type === 'snapshot') {
       onlineIds.value = msg.online
     } else {
       const others = onlineIds.value.filter(id => id !== msg.userId)

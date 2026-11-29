@@ -1,4 +1,5 @@
 import { and, or, eq } from 'drizzle-orm'
+import { publishFriendsChanged } from '~/utils/redis'
 
 // Adds a friend request for the authenticated user to the specified user ID
 export default defineEventHandler(async (event) => {
@@ -59,5 +60,6 @@ export default defineEventHandler(async (event) => {
     else throw err
   }
 
+  await publishFriendsChanged(ownerId, friendId)
   return { id, friendship: 'outgoing' }
 })
