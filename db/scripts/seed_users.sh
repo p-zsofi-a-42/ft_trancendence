@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates 10 test users through the web registration endpoint.
-BASE_URL="${BASE_URL:-http://localhost:3000}"
+BASE_URL="${BASE_URL:-https://localhost:8443}"
 PASSWORD="${TEST_PASSWORD:-asdf1234}"
 
 for i in $(seq -w 1 10); do

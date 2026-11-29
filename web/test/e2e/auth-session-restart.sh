@@ -4,7 +4,7 @@ set -Eeuo pipefail
 : "${TEST_AUTH_USERNAME:?Set TEST_AUTH_USERNAME to a test account without 2FA}"
 : "${TEST_AUTH_PASSWORD:?Set TEST_AUTH_PASSWORD to that account's password}"
 
-base_url="${TEST_AUTH_BASE_URL:-http://127.0.0.1:3000}"
+base_url="${TEST_AUTH_BASE_URL:-https://localhost:8443}"
 cookie_jar="$(mktemp)"
 profile_body="$(mktemp)"
 stack_down=0

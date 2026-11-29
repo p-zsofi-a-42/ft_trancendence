@@ -8,10 +8,11 @@
 # The last-admin lock needs a second admin, so it is not covered here.
 #
 # Usage: ADMIN_USER=<name> ADMIN_PASSWORD=<password> ./tests/admin/admin_smoke_test.sh
-# Env:   BASE_URL (default http://localhost:3000), ADMIN_USER and ADMIN_PASSWORD (required)
+# Env:   BASE_URL (default https://localhost:8443), ADMIN_USER and ADMIN_PASSWORD (required),
+#        CURL_CA_BUNDLE (path to the Caddy root CA, see setup.md)
 set -uo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:3000}"
+BASE_URL="${BASE_URL:-https://localhost:8443}"
 : "${ADMIN_USER:?Set ADMIN_USER to an existing admin account}"
 : "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD to the password of ADMIN_USER}"
 

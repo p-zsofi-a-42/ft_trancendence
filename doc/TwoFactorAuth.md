@@ -123,7 +123,8 @@ etc.).
 
 - `tests/totp/totp_smoke_test.sh` — automated E2E regression test covering
   register → setup → enable → logout → login (2FA) → verify → profile →
-  recovery code → disable, against the running BFF (`localhost:3000`). Run it
+  recovery code → disable, against the running BFF (`https://localhost:8443`, see
+  [setup.md](../setup.md#https)). Run it
   any time with:
   ```bash
   ./tests/totp/totp_smoke_test.sh

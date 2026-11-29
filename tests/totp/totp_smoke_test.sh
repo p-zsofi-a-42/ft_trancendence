@@ -4,10 +4,10 @@
 #  -> logout -> login w/ 2FA -> recovery code -> disable).
 #
 # Usage: ./tests/totp/totp_smoke_test.sh
-# Env:   BASE_URL (default http://localhost:3000)
+# Env:   BASE_URL (default https://localhost:8443), CURL_CA_BUNDLE (path to the Caddy root CA, see setup.md)
 set -uo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:3000}"
+BASE_URL="${BASE_URL:-https://localhost:8443}"
 EMAIL="totp-smoke-$(date +%s)@mail.com"
 PASSWORD="Sm0keTest!"
 COOKIE_JAR="$(mktemp)"
