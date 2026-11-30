@@ -1,5 +1,5 @@
 <template>
-  <div v-if="user">
+  <UContainer v-if="user" class="py-4">
     <UCard
       :ui="{
         root: 'text-text',
@@ -134,7 +134,7 @@
         </UForm>
       </template>
     </UModal>
-</div>
+  </UContainer>
 <!-- TEMP: for manual testing of the 2FA wizard, pending a dedicated settings page -->
 <TwoFactAuth />
 </template>
