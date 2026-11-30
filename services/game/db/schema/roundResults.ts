@@ -29,3 +29,4 @@ export const roundResults = pgTable("round_results", {
 	index("index_round_results_game").on(t.gameId),
 	index("index_round_results_company").on(t.companyId)
 ]);
+// TODO: add fields

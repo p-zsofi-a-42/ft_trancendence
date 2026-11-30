@@ -4,7 +4,7 @@ import type { Game, Round, RoundResult } from "@utils/db";
 import { lte, sql, and, eq } from "drizzle-orm";
 import { publish } from "@utils/redis";
 
-type resultValues = Omit<RoundResult, "id" | "roundId" | "locked" | "lockedAt">;
+type ResultValues = Omit<RoundResult, "id" | "roundId" | "locked" | "lockedAt">;
 
 // INFO: watch -n1 docker logs -n40 game_dev
 export default definePlugin(async (nitroApp) => {
@@ -108,11 +108,14 @@ async function setUpNextRound(tx: any, round: Round, game: Game, results: RoundR
 			endsAt: sql`now() + ${game.minutesPerRound} * interval '1 minute'`
 		})
 		.returning();
-	const roundResultsCopy = results.map(({ id, roundId, locked, lockedAt, ...rest }: resultValues): resultValues => ({
+	const roundResultsCopy = results.map(({ id, roundId, locked, lockedAt, ...rest }) => ({
 		...rest,
 		roundId: nextRound.id,
 	}));
 	// TODO: call calcResults here
-	// const nextRoundResults = calcResults(game, round, roundResultsCopy);
+	// const roundResultsCopy = results.map(({ id, roundId, locked, lockedAt, ...rest }: ResultValues): ResultValues => (calcResult({
+	// 	...rest,
+	// 	roundId: nextRound.id,
+	// })));
 	await tx.insert(roundResults).values(roundResultsCopy);
 }
