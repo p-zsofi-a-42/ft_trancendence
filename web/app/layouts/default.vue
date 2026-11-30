@@ -65,7 +65,19 @@
       :ui="{
         root: 'bg-transparent text-text',
       }"
-    />
+    >
+      <template #left>
+        <div class="flex items-center gap-4 text-sm">
+          <span class="text-muted">The Beer Game</span>
+          <NuxtLink to="/privacy" class="hover:underline">
+            Privacy Policy
+          </NuxtLink>
+          <NuxtLink to="/terms" class="hover:underline">
+            Terms of Service
+          </NuxtLink>
+        </div>
+      </template>
+    </UFooter>
   </div>
 </template>
 

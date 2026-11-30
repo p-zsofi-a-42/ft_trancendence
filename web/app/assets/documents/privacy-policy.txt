@@ -1,0 +1,261 @@
+# Privacy Policy
+
+**Last updated:** 01.12.2026
+
+**Website:** https://placeholder.x.xx
+
+## 1. Data Controller
+
+The controller responsible for processing personal data on this website is:
+
+**The Transcenders**  
+Muthgasse 26 / 1st floor, 
+1190 Vienna, Austria  
+
+Email: support.placeholder@gmail.com
+
+For any questions or requests concerning personal data, users may contact the controller using the email address above.
+
+## 2. Information We Collect
+
+When users access and use the game, we may collect and process the following personal data:
+
+### 2.1 Account Information
+
+When creating an account, users may provide:
+
+- Name or username
+- Email address
+- Password (stored in accordance with the application's password-security implementation)
+
+We also process account creation information and information necessary to manage user accounts.
+
+### 2.2 Game Information
+
+To operate the game, we process information generated through gameplay, including:
+
+- Game progress
+- Scores and statistics
+- Company and collaboration information
+- Multiplayer interactions
+- Round results and historical game records
+- Friend requests and connections
+
+Some game information may remain stored independently of a user's account.
+
+### 2.3 Private Messages
+
+The game allows users to exchange private messages.
+
+These messages are stored in the application's database to provide the messaging functionality. Users currently cannot independently delete individual messages through the application.
+
+### 2.4 Technical and Error Information
+
+We process technical information necessary to operate, maintain and secure the website, including application error logs.
+
+## 3. Authentication and Third-Party Login
+
+Users can authenticate using the website's own account system or GitHub OAuth.
+
+### 3.1 Standard Authentication
+
+For standard registration and login, we process account credentials and authentication-session information.
+
+Passwords are handled according to the application's password-security implementation.
+
+The website uses an encrypted authentication-session cookie to maintain authenticated sessions.
+
+### 3.2 GitHub OAuth
+
+Users may optionally authenticate through GitHub or connect a GitHub account to their profile.
+
+When GitHub OAuth is used, we may process:
+
+- GitHub numeric user ID (`providerUserId`)
+- GitHub username or login
+- GitHub email address, if available
+- Encrypted GitHub access token
+- Encrypted refresh token, if provided by GitHub
+- Token expiration information, if provided
+
+Access tokens and refresh tokens are encrypted using AES-256-GCM before being stored in the database.
+
+GitHub authentication also involves temporary HTTP-only cookies used for OAuth state, provider, intent and PKCE information. These cookies are designed to expire after approximately ten minutes and are deleted after the OAuth callback.
+
+GitHub processes information in accordance with its own privacy policy.
+
+### 3.3 Two-Factor Authentication
+
+Users may optionally enable two-factor authentication using an authenticator application of their choice.
+
+This feature is optional and is intended to provide additional account security.
+
+The website does not require users to use a particular authenticator application.
+
+## 4. Cookies and Similar Technologies
+
+The website uses cookies necessary for authentication and security.
+
+These include:
+
+- An encrypted authentication-session cookie.
+- Temporary HTTP-only cookies required for GitHub OAuth.
+
+OAuth-related temporary cookies are designed to expire after approximately ten minutes and are removed after the authentication callback.
+
+The website does not use advertising cookies or advertising-related tracking.
+
+The website does not intentionally use analytics or advertising tracking technologies.
+
+## 5. AI-Assisted Game News
+
+The game includes an AI-assisted news agent that analyses game statistics and generates news-related content.
+
+**IMPORTANT: This section requires completion before publication.**
+
+The following information must be specified:
+
+- AI provider or technology used: [TO BE COMPLETED]
+- Whether processing occurs locally or through an external provider: [TO BE COMPLETED]
+- Categories of game statistics accessed: [TO BE COMPLETED]
+- Whether individual player statistics or only aggregated statistics are processed: [TO BE COMPLETED]
+- Whether information is transferred to an external AI provider: [TO BE COMPLETED]
+- Applicable data retention arrangements: [TO BE COMPLETED]
+
+Users will be informed about the relevant processing and any applicable third-party recipients once these details have been established.
+
+## 6. Purposes and Legal Bases of Processing
+
+Personal data is processed for the following purposes:
+
+| Purpose | Legal basis |
+|---|---|
+| Account creation and management | Art. 6(1)(b) GDPR – performance of a contract |
+| Authentication and login | Art. 6(1)(b) GDPR |
+| Providing game functionality | Art. 6(1)(b) GDPR |
+| Multiplayer interactions and messaging | Art. 6(1)(b) GDPR |
+| Storing game progress and statistics | Art. 6(1)(b) GDPR |
+| Website security and error handling | Art. 6(1)(f) GDPR – legitimate interests |
+| Optional GitHub authentication and account connection | Art. 6(1)(b) GDPR, where necessary to provide the requested functionality |
+| Optional two-factor authentication | Art. 6(1)(b) GDPR and, where applicable, Art. 6(1)(f) GDPR |
+
+Our legitimate interests include maintaining the security, stability and functionality of the game and preventing abuse.
+
+## 7. Data Storage and Hosting
+
+The website and its database infrastructure are hosted in Austria.
+
+Game information is stored in a PostgreSQL database operated as part of the website's infrastructure.
+
+We do not intentionally use external analytics, advertising or marketing services.
+
+GitHub is involved when users choose GitHub authentication or account connection.
+
+Other infrastructure providers, if applicable, may process technical information necessary to operate the website.
+
+## 8. Data Retention and Account Deletion
+
+Users may request deletion of their accounts.
+
+Account deletion does not necessarily result in the deletion of all information associated with that account.
+
+Certain game records are stored in a separate database and are not automatically deleted when an account is deleted.
+
+In particular:
+
+- Historical game records may remain stored.
+- Company records may remain stored.
+- Round results may remain stored.
+- Numeric user or company identifiers may remain associated with historical records.
+- Database backups and infrastructure logs may retain information outside the normal account-deletion process.
+
+Private messages are stored in the database and cannot currently be independently deleted by users. Their treatment following account deletion must be clarified.
+
+The website currently does not implement a comprehensive, fixed data-retention schedule for all categories of stored information.
+
+Data retention and deletion procedures may therefore differ depending on the type of information and the storage system involved.
+
+We will retain personal data only for as long as necessary for the applicable purposes and legal obligations, subject to the rights of users under applicable data protection law.
+
+## 9. Data Sharing
+
+We do not sell personal data.
+
+We do not use personal data for advertising purposes.
+
+We do not intentionally share personal data with advertising networks or analytics providers.
+
+Information may be processed by GitHub when users choose GitHub authentication or account connection.
+
+Technical infrastructure providers may also have access to information where necessary for hosting, maintenance or security.
+
+Details of any additional recipients or processors will be provided where applicable.
+
+## 10. International Data Transfers
+
+The website and its database infrastructure are hosted in Austria.
+
+However, GitHub is an external service provider and may process information in other jurisdictions.
+
+Where personal data is transferred outside the European Economic Area, applicable GDPR requirements concerning international data transfers must be observed.
+
+## 11. Data Security
+
+We take technical and organisational measures intended to protect personal data against unauthorised access, alteration, disclosure or destruction.
+
+These measures include:
+
+- Encrypted authentication-session cookies.
+- HTTP-only temporary OAuth cookies.
+- AES-256-GCM encryption of stored GitHub access and refresh tokens.
+- Authentication and account-security mechanisms.
+
+No online service can guarantee absolute security.
+
+## 12. Your Rights Under the GDPR
+
+Under the General Data Protection Regulation, users may have the following rights:
+
+- **Right of access (Art. 15):** Request information about personal data being processed.
+- **Right to rectification (Art. 16):** Request correction of inaccurate personal data.
+- **Right to erasure (Art. 17):** Request deletion of personal data where the legal requirements are met.
+- **Right to restriction (Art. 18):** Request restriction of processing in certain circumstances.
+- **Right to data portability (Art. 20):** Request personal data in a portable format where applicable.
+- **Right to object (Art. 21):** Object to processing based on legitimate interests where applicable.
+- **Right to withdraw consent:** Where processing is based on consent, consent may be withdrawn at any time.
+
+These rights are subject to the conditions and exceptions established by applicable law.
+
+To exercise these rights, contact:
+
+support.placeholder@gmail.com
+
+We will handle requests in accordance with applicable GDPR requirements.
+
+## 13. Right to Lodge a Complaint
+
+Users have the right to lodge a complaint with the competent data protection supervisory authority.
+
+In Austria, this is:
+
+**Austrian Data Protection Authority (Datenschutzbehörde)**
+
+Barichgasse 40–42  
+1030 Vienna  
+Austria
+
+Email: dsb@dsb.gv.at
+
+Website: https://www.dsb.gv.at/
+
+## 14. Changes to This Privacy Policy
+
+We may update this Privacy Policy when the website, its functionality or applicable legal requirements change.
+
+The latest version will be published on this website together with its updated date.
+
+## 15. Contact
+
+For questions concerning this Privacy Policy or the processing of personal data, contact:
+
+support.placeholder@gmail.com

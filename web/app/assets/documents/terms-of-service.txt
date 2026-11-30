@@ -1,0 +1,248 @@
+# Terms of Service
+
+**Last updated:** 01.12.2026
+
+**Website:** https://placeholder.x.xx
+
+## 1. Introduction
+
+These Terms of Service govern access to and use of the online game available at https://placeholder.x.xx (the "Website" or "Game").
+
+The Game is operated by:
+
+**The Transcenders**  
+Muthgasse 26 / 1st floor, 
+1190 Vienna, Austria  
+
+Contact: support.placeholder@gmail.com
+
+By accessing or using the Game, you agree to these Terms of Service.
+
+If you do not agree with these Terms, you must not use the Game.
+
+## 2. Description of the Game
+
+The Game is a free browser-based multiplayer simulation game.
+
+It allows users to:
+
+- Create and manage accounts.
+- Participate in a multiplayer simulation.
+- Collaborate with other players.
+- Interact with other players.
+- Send and receive friend requests.
+- Exchange private messages.
+- Participate in game rounds and activities.
+- View game statistics, rankings and historical results.
+
+The Game is provided free of charge.
+
+There are currently no paid subscriptions, in-game purchases, payment services or physical deliveries.
+
+## 3. Registration and Accounts
+
+Certain Game features require users to create an account.
+
+Users may register using the available registration functionality or authenticate through GitHub OAuth.
+
+Users are responsible for:
+
+- Providing accurate registration information.
+- Keeping their login credentials confidential.
+- Maintaining the security of their accounts.
+- Notifying the operator if they suspect unauthorised access to their accounts.
+
+Users may update their account information where the relevant functionality is available.
+
+Users may maintain multiple accounts using different email addresses. However, multiple accounts must not be used to manipulate, exploit or abuse the Game.
+
+## 4. Authentication and Account Security
+
+The Game supports standard account authentication and optional GitHub OAuth.
+
+Users may also enable two-factor authentication using a compatible authenticator application.
+
+Users are responsible for maintaining the security of their authentication methods and associated accounts.
+
+The operator is not responsible for unauthorised access resulting from compromised credentials or authentication methods, except where liability cannot legally be excluded.
+
+## 5. Acceptable Use
+
+Users agree to use the Game lawfully and responsibly.
+
+The following activities are prohibited:
+
+- Cheating or manipulating game mechanics unfairly.
+- Exploiting bugs or vulnerabilities for an unfair advantage.
+- Using bots, scripts or automated tools to manipulate gameplay or disrupt the Game.
+- Attempting unauthorised access to accounts, databases or infrastructure.
+- Hacking, interfering with or damaging the Website or its servers.
+- Harassing, threatening or abusing other players.
+- Impersonating other users or the operator.
+- Manipulating game statistics, rankings or results.
+- Interfering with the normal operation of the Game.
+- Using multiple accounts to abuse, exploit or manipulate the Game.
+
+The operator may investigate suspected violations and take appropriate action.
+
+## 6. User Interactions and Private Messages
+
+The Game allows users to interact through multiplayer features, friend requests and private messages.
+
+Users are responsible for the content of messages they send and for their interactions with other players.
+
+Users must not use these features to:
+
+- Harass, threaten or intimidate other players.
+- Distribute unlawful content.
+- Commit fraud or engage in abusive behaviour.
+- Distribute malicious links or harmful software.
+- Violate the rights of other users or third parties.
+
+Private messages are stored as part of the Game's functionality.
+
+Users currently cannot independently delete individual private messages through the application.
+
+## 7. Game Statistics and Historical Records
+
+The Game stores certain gameplay information, including scores, statistics, company information and round results.
+
+Historical game information may remain stored even after a user's account has been deleted.
+
+Account deletion does not guarantee the removal of historical game records or associated numerical identifiers.
+
+The operator may use game statistics to provide rankings, historical information, simulation features and AI-assisted game news.
+
+## 8. Intellectual Property
+
+The Game, including its software, source code, graphics, interface, design, branding, game mechanics and other original materials, is owned by or licensed to its respective developers and rights holders.
+
+All intellectual property rights remain with their respective owners.
+
+Users are granted a limited, personal, non-exclusive, non-transferable and revocable right to access and use the Game for its intended purpose.
+
+Unless expressly authorised by the relevant rights holder, users may not:
+
+- Copy or redistribute the Game or its source code.
+- Modify, reverse engineer or create derivative versions of the Game, except where applicable law permits.
+- Commercially exploit the Game or its materials.
+- Reproduce or distribute protected graphics, designs or other content.
+- Use the Game's intellectual property outside its intended functionality.
+
+No ownership rights are transferred to users through their use of the Game.
+
+## 9. Account Suspension and Termination
+
+The operator reserves the right to suspend, restrict or permanently terminate accounts where users:
+
+- Violate these Terms.
+- Cheat or abuse game mechanics.
+- Attempt to compromise the security of the Game.
+- Harass or abuse other players.
+- Engage in unlawful activities.
+- Otherwise disrupt the operation of the Game.
+
+Depending on the circumstances, action may be taken with or without prior notice.
+
+Users may request deletion of their accounts.
+
+Account deletion does not necessarily remove historical game records, private messages, database backups or infrastructure logs.
+
+## 10. Availability and Changes to the Game
+
+The Game is provided on an availability-dependent basis.
+
+The operator does not guarantee:
+
+- Continuous availability.
+- Uninterrupted access.
+- Error-free operation.
+- Permanent preservation of accounts or game progress.
+- Permanent availability of specific features.
+
+The operator may modify, update, suspend or discontinue parts of the Game at any time.
+
+The operator may also discontinue the entire Game.
+
+Where reasonably possible, advance notice may be provided, but no guaranteed notice period is promised.
+
+## 11. Free Service and No Payments
+
+The Game is currently provided free of charge.
+
+No payments, subscriptions, purchases or financial transactions are required to use the Game.
+
+The operator reserves the right to introduce changes to the Game's functionality in the future, subject to applicable law and any updated terms.
+
+## 12. Disclaimer and Limitation of Liability
+
+The Game is provided on an "as is" and "as available" basis.
+
+To the extent permitted by applicable law, the operator does not guarantee that the Game will always be available, uninterrupted, secure or free from errors.
+
+The operator is not responsible for:
+
+- Temporary service interruptions.
+- Technical errors or software defects.
+- Loss of game progress or historical information.
+- Unavailability of specific Game features.
+- User misconduct or interactions between players.
+- Events outside the operator's reasonable control.
+
+Nothing in these Terms excludes or limits liability where such exclusion or limitation is prohibited by applicable Austrian or European Union law.
+
+In particular, nothing in these Terms excludes liability for intent, gross negligence where exclusion is prohibited, personal injury, or other mandatory statutory liability.
+
+## 13. Third-Party Services
+
+The Game may offer optional integration with GitHub for authentication and account connection.
+
+GitHub is an independent third-party service and is governed by its own terms and privacy policy.
+
+The operator is not responsible for the availability or operation of third-party services, except where liability cannot legally be excluded.
+
+## 14. Privacy and Data Protection
+
+The processing of personal data is described in the separate Privacy Policy published on the Website.
+
+By using the Game, users acknowledge that personal data is processed as described in that Privacy Policy and in accordance with applicable data protection law.
+
+The Privacy Policy forms a separate document and should be read together with these Terms.
+
+## 15. Suspension or Discontinuation of the Game
+
+The operator reserves the right to suspend or discontinue the Game, temporarily or permanently.
+
+Reasons may include:
+
+- Technical or security issues.
+- Maintenance.
+- Operational requirements.
+- Abuse or unlawful activity.
+- Other circumstances affecting the operation of the Game.
+
+The operator does not guarantee that the Game will remain available indefinitely.
+
+## 16. Changes to These Terms
+
+The operator may update these Terms when necessary, including when the Game's functionality or applicable legal requirements change.
+
+The latest version will be published on the Website with its updated date.
+
+Where legally required, users will be informed of material changes and asked to provide any necessary agreement.
+
+## 17. Applicable Law and Jurisdiction
+
+These Terms are governed by the laws of the Republic of Austria.
+
+Any disputes arising in connection with the Game or these Terms shall be subject to the jurisdiction of the competent Austrian courts, subject to mandatory statutory jurisdiction and applicable consumer protection rights.
+
+## 18. Severability
+
+If any provision of these Terms is found to be invalid or unenforceable, the remaining provisions shall remain in effect to the extent permitted by applicable law.
+
+## 19. Contact
+
+For questions regarding these Terms or the operation of the Game, contact:
+
+support.placeholder@gmail.com

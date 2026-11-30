@@ -109,6 +109,12 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       >
         <template #description>
           <p>Enter your credentials to create your account.</p>
+          <p class="mt-2 text-sm text-muted">
+            By creating an account, you agree to the
+            <ULink to="/terms" class="text-primary">Terms of Service</ULink>
+            and acknowledge the
+            <ULink to="/privacy" class="text-primary">Privacy Policy</ULink>.
+          </p>
         </template>
       </UAuthForm>
     </UPageCard>
