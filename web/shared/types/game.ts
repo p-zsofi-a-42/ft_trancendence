@@ -55,3 +55,36 @@ export type RoundResult = {
 	ownership: number;
 	locked: boolean;
 };
+
+// roundIndex 0 is the start of the game, roundIndex k is the state after round k
+export type RoundHistoryPoint = {
+	roundIndex: number;
+	capital: number;
+	customers: number;
+	quality: number;
+	nDevelopers: number;
+	nSalespeople: number;
+	price: number;
+	ownership: number;
+};
+
+export type CompanyHistory = {
+	id: number;
+	userId: number;
+	name: string | null;
+	color: string;
+	history: RoundHistoryPoint[];
+};
+
+// Response of the game service, GET /api/game/:code/results
+export type GameResultsData = {
+	idCode: string;
+	nRounds: number;
+	seedCapital: number;
+	companies: CompanyHistory[];
+};
+
+// Response of the web proxy, GET /api/game/:code/results
+export type GameResults = Omit<GameResultsData, "companies"> & {
+	companies: (CompanyHistory & { player: { id: number; name: string } })[];
+};

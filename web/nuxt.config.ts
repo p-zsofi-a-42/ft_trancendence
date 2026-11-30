@@ -6,6 +6,7 @@ export default defineNuxtConfig({
     'nuxt-auth-utils', // adds authentication utilities for Nuxt
     '@nuxt/fonts', 
 	'@nuxtjs/color-mode',
+    'nuxt-charts',
   ],
   devtools: { enabled: true },
   nitro: { 
