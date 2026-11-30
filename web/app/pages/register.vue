@@ -27,6 +27,13 @@ const fields: AuthFormField[] = [
     placeholder: "Enter your password",
     required: true,
   },
+  {
+    name: "confirmPassword",
+    type: "password",
+    label: "Confirm password",
+    placeholder: "Re-enter your password",
+    required: true,
+  },
 ];
 
 // OAuth providers for social login
@@ -39,13 +46,24 @@ const providers = [
   },
 ];
 
-const schema = z.object({
-  name: z.string().trim().min(4, "Name is required"),
-  email: z.string().trim().min(1, "Email is required").email("Invalid email"),
-  password: z
-    .string("Password is required")
-    .min(8, "Must be at least 8 characters"),
-});
+const schema = z
+  .object({
+    name: z.string().trim().min(4, "Name is required"),
+    email: z.string().trim().min(1, "Email is required").email("Invalid email"),
+    password: z
+      .string("Password is required")
+      .min(8, "Must be at least 8 characters"),
+    confirmPassword: z.string("Please confirm your password"),
+  })
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmPassword"],
+        message: "Passwords do not match",
+      });
+    }
+  });
 
 type Schema = z.output<typeof schema>;
 
@@ -55,9 +73,11 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
   loading.value = true;
 
   try {
+    // confirmPassword is only for client-side validation, so it is not sent
+    const { name, email, password } = payload.data;
     await $fetch("/api/auth/register", {
       method: "POST",
-      body: payload.data, // Contains email and password
+      body: { name, email, password },
     });
     await navigateTo("/login");
   } catch (err) {
