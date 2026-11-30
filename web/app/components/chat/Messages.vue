@@ -95,10 +95,6 @@ const { data: friendData, error: friendsError } = await useFetch<FriendEntry[]>(
   },
 );
 
-const friends = computed(() =>
-  (friendData.value ?? []).filter((friend) => friend.friendship === "friends"),
-);
-
 const { data: chatData } = await useFetch<ConversationEntry[]>("/api/chats", {
   key: "chats-unread",
   default: () => [],
@@ -109,6 +105,24 @@ const unreadTotal = computed(() =>
 const unreadByFriend = computed(() =>
   new Map((chatData.value ?? []).map((chat) => [chat.friend_id, Number(chat.unread_count)])),
 );
+const lastMessageByFriend = computed(() =>
+  new Map(
+    (chatData.value ?? []).map((chat) => [
+      chat.friend_id,
+      chat.last_message_at ? Date.parse(chat.last_message_at) : 0,
+    ]),
+  ),
+);
+
+const friends = computed(() =>
+  (friendData.value ?? [])
+    .filter((friend) => friend.friendship === "friends")
+    .sort(
+      (a, b) =>
+        (lastMessageByFriend.value.get(String(b.id)) ?? 0) -
+        (lastMessageByFriend.value.get(String(a.id)) ?? 0),
+    ),
+);
 
 const openingId = ref<string | null>(null);
 const selectedFriend = ref<FriendEntry | null>(null);
@@ -117,6 +131,8 @@ const conversation = ref<ConversationResult | null>(null);
 function closeConversation() {
   selectedFriend.value = null;
   conversation.value = null;
+  // Sending a message changes the order of this list, but the sender is not notified, so refetch
+  refreshNuxtData("chats-unread");
 }
 
 async function openConversation(friend: FriendEntry) {
