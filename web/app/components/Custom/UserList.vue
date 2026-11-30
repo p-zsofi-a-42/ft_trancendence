@@ -7,6 +7,7 @@
     >
       <template v-if="item.user">
         <CustomUser :user="item.user" />
+        <slot name="after-user" :user="item.user" />
         <!-- Show green dot if online: change to be on profile picture-->
         <span
           v-if="onlineIds.includes(item.user.id)"

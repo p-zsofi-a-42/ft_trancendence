@@ -1,5 +1,5 @@
 import { and, or, eq, sql } from "drizzle-orm"
-import { redisPub, redisPubReady } from "~/utils/redis"
+import { publishChatsChanged, redisPub, redisPubReady } from "~/utils/redis"
 
 /**
  * POST /chats/:id/messages
@@ -96,6 +96,7 @@ export default defineEventHandler(async (event) => {
     const message = toMessageResponse(inserted)
     await redisPubReady
     await redisPub.publish(`chat:conv:${conversationId}`, JSON.stringify({ type: 'message', message }))
+    await publishChatsChanged(otherId)
     return message
   }
   // The first send was stored already, so return it. The index is not per

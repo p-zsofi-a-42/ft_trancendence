@@ -18,6 +18,7 @@ Logged-in users see a green dot next to each **accepted friend** who is currentl
 | `presence:user:<id>:conns` | sorted set | One member per open socket (`connId`), scored by the time of its last ping |
 | `presence:user:<id>` | pub/sub channel | `{"online":true}` or `{"online":false}` when the user's state changes |
 | `friends:changed:<id>` | pub/sub channel | Sent by the user service when user `<id>`'s friends, requests, or blocks change |
+| `chats:changed:<id>` | pub/sub channel | Sent by the user service when user `<id>`'s unread chat count may have changed |
 
 The key and channel names are built in [presence.ts](../web/server/utils/presence.ts).
 
@@ -44,7 +45,7 @@ Both scripts live in [presence.ts](../web/server/utils/presence.ts):
    6. Send the buffered messages, then pass live messages through.
 3. **Heartbeat:** the client sends `{"type":"ping"}` every 30 s. The server runs `ping`, which refreshes the connection's score.
 4. **Refresh:** the client sends `{"type":"snapshot"}` every 60 s. The server runs the same steps as on open.
-5. **Close:** the server runs `disconnect`, then releases the friend subscriptions and the `friends:changed` subscription.
+5. **Close:** the server runs `disconnect`, then releases the friend subscriptions and the `friends:changed` and `chats:changed` subscriptions.
 6. **Crash or dead network:** no `disconnect` runs. The connection expires after 90 s. Each web instance that watches a friend runs `prune` every 30 s, which publishes `offline` once the last connection expires.
 
 ### Friend changes
@@ -62,9 +63,15 @@ On that event, the web service sends each open socket of that user a `{"type":"f
 
 **Why every route publishes:** the presence set only contains accepted friends, so most of these routes don't change presence. The same event also drives the social lists, and the Requests and Blocked tabs change on add, decline, and unblock. For presence, the resync finds no change in the friend subscriptions.
 
+### Chat changes
+
+The user service publishes to `chats:changed:<id>` for the recipient when a message is stored, and for the reader when a conversation is marked as read. The helper is `publishChatsChanged` in [redis.ts](../services/user/server/utils/redis.ts). It is called from [messages.post.ts](<../services/user/server/routes/chats/[id]/messages.post.ts>) and [read.post.ts](<../services/user/server/routes/chats/[id]/read.post.ts>).
+
+The web service forwards each change as `{"type":"chats"}`. It does not resync the socket, because unread counts come from the chat API, not from the snapshot.
+
 ### Client
 
-- [usePresence.ts](../web/app/composables/usePresence.ts) owns the socket. It replaces its online list on each snapshot, applies `presence` messages one friend at a time, and reconnects with a backoff from 1 s up to 30 s.
+- [usePresence.ts](../web/app/composables/usePresence.ts) owns the socket. It replaces its online list on each snapshot, applies `presence` messages one friend at a time, and reconnects with a backoff from 1 s up to 30 s. On `chats` messages and on every socket open, it refetches the unread count (`chats-unread`).
 - [default.vue](../web/app/layouts/default.vue) starts the connection when the user is logged in and stops it on logout. The layout is used by every page, so the connection survives navigation.
 - [UserList.vue](../web/app/components/Custom/UserList.vue) shows the green dot for each user in `onlineIds`.
 
@@ -76,6 +83,7 @@ Server to client:
 {"type":"snapshot","online":["12","15"]}
 {"type":"presence","userId":"12","online":true}
 {"type":"friends"}
+{"type":"chats"}
 ```
 
 Client to server:
@@ -85,7 +93,7 @@ Client to server:
 {"type":"snapshot"}
 ```
 
-A `snapshot` replaces the whole online list. A `presence` message adds or removes one friend. A `friends` message tells the client to refetch its social lists.
+A `snapshot` replaces the whole online list. A `presence` message adds or removes one friend. A `friends` message tells the client to refetch its social lists. A `chats` message tells the client to refetch the unread count shown on the Messages widget.
 
 ## Timing
 
@@ -114,7 +122,7 @@ The values live in [presence.ts](../web/server/utils/presence.ts).
 
 **User service**
 
-- [redis.ts](../services/user/server/utils/redis.ts): `publishFriendsChanged`
+- [redis.ts](../services/user/server/utils/redis.ts): `publishFriendsChanged`, `publishChatsChanged`
 - [add.post.ts](../services/user/server/routes/friends/add.post.ts), [accept.post.ts](../services/user/server/routes/friends/accept.post.ts), [decline.post.ts](../services/user/server/routes/friends/decline.post.ts), [remove.post.ts](../services/user/server/routes/friends/remove.post.ts), [block.post.ts](../services/user/server/routes/blocks/block.post.ts), [unblock.post.ts](../services/user/server/routes/blocks/unblock.post.ts): publish calls
 
 **Client**
@@ -122,6 +130,7 @@ The values live in [presence.ts](../web/server/utils/presence.ts).
 - [usePresence.ts](../web/app/composables/usePresence.ts): connection, online list, and social list refresh on `friends`
 - [default.vue](../web/app/layouts/default.vue): start and stop on login and logout
 - [UserList.vue](../web/app/components/Custom/UserList.vue): green dot
+- [Messages.vue](../web/app/components/chat/Messages.vue): unread total badge next to "Messages"
 - [BlockedList.vue](../web/app/components/social/BlockedList.vue): keyed as `blocked-list` so it can be refreshed
 
 ## Design decisions
@@ -169,6 +178,7 @@ Use two accounts that are accepted friends, in two browser profiles.
 - [ ] Unblocking does not restore the friendship
 - [ ] Sending, accepting, or declining a request updates the other account's Friends and Requests tabs without reload
 - [ ] Blocking or unblocking in one tab updates the Blocked tab in a second tab of the same account without reload
+- [ ] A message from a friend updates the Messages badge without reload, and opening the conversation clears it
 - [ ] With Redis stopped, a friend change still succeeds and logs `Failed to publish friends:changed`
 - [ ] With the user service stopped, opening the socket closes it, and no connection entry is left in `presence:user:<id>:conns`
 - [ ] Logging out clears the green dots

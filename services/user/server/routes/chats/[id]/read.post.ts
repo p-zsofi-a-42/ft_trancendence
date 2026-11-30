@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
+import { publishChatsChanged } from '~/utils/redis'
 
 /**
  * POST /chats/:id/read
@@ -58,6 +59,7 @@ export default defineEventHandler(async (event) => {
   if (!result) {
     throw createError({ statusCode: 400, statusMessage: 'Message not found in this conversation' })
   }
+  await publishChatsChanged(ownerId)
   return {
     conversation_id: String(result.conversationId),
     user_id: String(result.userId),
