@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@nuxt/fonts": "^1.2.0",
-    "@nuxt/ui": "^4.12.0",
+    "@nuxt/ui": "^4.13.1",
     "jose": "^6.2.12",
     "nuxt": "^4.6.2",
     "nuxt-auth-utils": "^0.5.32",

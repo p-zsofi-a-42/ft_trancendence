@@ -2,8 +2,8 @@
 import favicon from '~/assets/icons/profit.svg'
 
 useHead({
-	title: "The Beer Game",
-	link: [
+    title: "The Beer Game",
+    link: [
     {
       rel: 'icon',
       type: 'image/svg',
@@ -14,9 +14,14 @@ useHead({
 </script>
 
 <template>
-	<UApp>
-		<NuxtLayout>
-			<NuxtPage />
-		</NuxtLayout>
-	</UApp>
+    <UApp>
+        <div class="tcss--wrapper">
+            <!-- Background -->
+            <div class="tcss--background"></div>
+            <!-- Nuxt pages -->
+            <NuxtLayout>
+                <NuxtPage />
+            </NuxtLayout>
+        </div>
+    </UApp>
 </template>

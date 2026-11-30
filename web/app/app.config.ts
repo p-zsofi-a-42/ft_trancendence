@@ -1,7 +1,7 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: "myor-a",
+      primary: "myprimary",
       secondary: "myor-b",
       neutral: "mygray",
       success: "mysuccess",

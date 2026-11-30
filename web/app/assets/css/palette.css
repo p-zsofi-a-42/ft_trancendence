@@ -7,7 +7,7 @@
   --ui-text-highlighted: var(--color-mygray-700);
   --ui-text-inverted: var(--color-mygray-50);
   /* Background */
-  --ui-bg: var(--color-myturq-200);
+  --ui-bg: var(--color-myprimary-50);
   --ui-bg-muted: var(--color-myturq-200);
   --ui-bg-elevated: var(--color-myturq-300);
   --ui-bg-accented: var(--color-myor-b-500);
@@ -19,8 +19,8 @@
   --ui-border-inverted: var(--color-mygray-900);
   /* Other */
   --ui-radius: 0.25rem;
-  --app-gradient-a: var(--color-myor-a-500);
-  --app-gradient-b: var(--color-myor-b-500);
+  --app-gradient-a: var(--color-myprimary-300);
+  --app-gradient-b: var(--color-myprimary-100);
 }
 
 .dark {
@@ -45,7 +45,7 @@
   /* Other */
   --ui-radius: 0.25rem;
   --app-gradient-a: var(--color-myor-a-800);
-  --app-gradient-b: var(--color-myor-a-600);
+  --app-gradient-b: var(--color-myor-a-400);
 }
 
 /* Custom Colors */
@@ -105,6 +105,17 @@
   --color-myblue-800: #116554;
   --color-myblue-900: #0c4036;
   --color-myblue-950: #082b24;
+  --color-myprimary-50: #f0f9ff;
+  --color-myprimary-100: #dff2ff;
+  --color-myprimary-200: #b9e4ff;
+  --color-myprimary-300: #83d0ff;
+  --color-myprimary-400: #43b7f5;
+  --color-myprimary-500: #168bd1;
+  --color-myprimary-600: #0870b2;
+  --color-myprimary-700: #075990;
+  --color-myprimary-800: #0a4b77;
+  --color-myprimary-900: #0d3f63;
+  --color-myprimary-950: #092840;
   --color-mygray-50: #f6f8f8;
   --color-mygray-100: #eef2f2;
   --color-mygray-200: #d7e0e0;
@@ -149,4 +160,18 @@
   --color-myor-a-800: #68250d;
   --color-myor-a-900: #43190a;
   --color-myor-a-950: #2c1007;
+}
+
+.dark {
+  --color-myprimary-50: var(--color-myor-a-50);
+  --color-myprimary-100: var(--color-myor-a-100);
+  --color-myprimary-200: var(--color-myor-a-200);
+  --color-myprimary-300: var(--color-myor-a-300);
+  --color-myprimary-400: var(--color-myor-a-400);
+  --color-myprimary-500: var(--color-myor-a-500);
+  --color-myprimary-600: var(--color-myor-a-600);
+  --color-myprimary-700: var(--color-myor-a-700);
+  --color-myprimary-800: var(--color-myor-a-800);
+  --color-myprimary-900: var(--color-myor-a-900);
+  --color-myprimary-950: var(--color-myor-a-950);
 }
