@@ -42,6 +42,17 @@
 
             <UScrollArea v-else>
               <CustomUserList :list="friends">
+                <template #after-user="{ user }">
+                  <UBadge
+                    v-if="(unreadByFriend.get(String(user.id)) ?? 0) > 0"
+                    color="error"
+                    variant="solid"
+                    size="sm"
+                    class="ml-2 self-center rounded-full font-bold"
+                  >
+                    {{ unreadByFriend.get(String(user.id)) }}
+                  </UBadge>
+                </template>
                 <template #trailing="{ user }">
                   <UButton
                     icon="i-myOwn-message-square"
@@ -94,6 +105,9 @@ const { data: chatData } = await useFetch<ConversationEntry[]>("/api/chats", {
 });
 const unreadTotal = computed(() =>
   (chatData.value ?? []).reduce((sum, chat) => sum + Number(chat.unread_count), 0),
+);
+const unreadByFriend = computed(() =>
+  new Map((chatData.value ?? []).map((chat) => [chat.friend_id, Number(chat.unread_count)])),
 );
 
 const openingId = ref<string | null>(null);
