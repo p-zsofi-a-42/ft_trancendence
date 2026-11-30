@@ -4,8 +4,9 @@ import { callUserService } from '../../utils/userService'
 import type { FriendEntry } from '#shared/types/friends'
 import { createClient } from 'redis'
 
-// friends:changed:<userId>
+// friends:changed:<userId> and chats:changed:<userId>
 const ownChannel = (userId: string) => `friends:changed:${userId}`
+const chatsChannel = (userId: string) => `chats:changed:${userId}`
 const ownWatchers = new Map<string, { peers: Set<any>, ready: Promise<void> }>()
 
 // Redis subscriber for presence updates
@@ -17,12 +18,17 @@ const subReady = sub.connect()
 async function watchOwnFriends(userId: string, peer: any) {
   let w = ownWatchers.get(userId)
   if (!w) {
-    const ready = subReady.then(() => sub.subscribe(ownChannel(userId), () => {
-      for (const p of ownWatchers.get(userId)?.peers ?? []) {
-        p.send(JSON.stringify({ type: 'friends' }))
-        resync(p)
-      }
-    }))
+    const ready = subReady.then(async () => {
+      await sub.subscribe(ownChannel(userId), () => {
+        for (const p of ownWatchers.get(userId)?.peers ?? []) {
+          p.send(JSON.stringify({ type: 'friends' }))
+          resync(p)
+        }
+      })
+      await sub.subscribe(chatsChannel(userId), () => {
+        for (const p of ownWatchers.get(userId)?.peers ?? []) p.send(JSON.stringify({ type: 'chats' }))
+      })
+    })
     w = { peers: new Set(), ready }
     ownWatchers.set(userId, w)
   }
@@ -38,6 +44,7 @@ async function unwatchOwnFriends(userId: string, peer: any) {
   ownWatchers.delete(userId)
   await w.ready
   await sub.unsubscribe(ownChannel(userId))
+  await sub.unsubscribe(chatsChannel(userId))
 }
 
 

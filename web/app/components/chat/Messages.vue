@@ -9,6 +9,20 @@
         body: 'p-4',
       }"
     >
+      <template #default>
+        <span class="flex items-center gap-2">
+          Messages
+          <UBadge
+            v-if="unreadTotal > 0"
+            color="error"
+            variant="solid"
+            size="sm"
+            class="rounded-full font-bold"
+          >
+            {{ unreadTotal }}
+          </UBadge>
+        </span>
+      </template>
       <template #messages>
         <div class="flex h-96 min-h-0 p-2">
           <aside v-if="!selectedFriend" class="min-h-0 flex-1 overflow-y-auto">
@@ -56,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ConversationResult } from "#shared/types/chats";
+import type { ConversationEntry, ConversationResult } from "#shared/types/chats";
 import type { FriendEntry } from "#shared/types/friends";
 
 const items = [{ label: "Messages", value: "messages", slot: "messages" }];
@@ -72,6 +86,14 @@ const { data: friendData, error: friendsError } = await useFetch<FriendEntry[]>(
 
 const friends = computed(() =>
   (friendData.value ?? []).filter((friend) => friend.friendship === "friends"),
+);
+
+const { data: chatData } = await useFetch<ConversationEntry[]>("/api/chats", {
+  key: "chats-unread",
+  default: () => [],
+});
+const unreadTotal = computed(() =>
+  (chatData.value ?? []).reduce((sum, chat) => sum + Number(chat.unread_count), 0),
 );
 
 const openingId = ref<string | null>(null);
