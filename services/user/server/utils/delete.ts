@@ -1,6 +1,9 @@
 import { db } from './db';
 import { eq } from 'drizzle-orm';
 import { users } from './schema';
+import { passwordHasher } from './password';
+import { verifyTotpCode } from './totp';
+import { removeAvatarFile } from './avatar';
 
 // Explicit column list so credential fields (password_hash, totp_secret) never leave the service
 export const publicUserColumns = {
@@ -54,6 +57,41 @@ export async function deleteUserById(userId: number, actorId: number) {
       .returning(publicUserColumns);
     return deletedUser;
   });
+}
+
+// Self-service deletion. Confirms the password (and a TOTP code when 2FA is on). Accounts without a password
+// cannot confirm, so they must set one first. The last administrator cannot delete their own account.
+export async function deleteOwnAccount(userId: number, password: unknown, totpCode: unknown) {
+  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  if (!user) {
+    throw createError({ statusCode: 404, statusMessage: 'User not found' });
+  }
+  if (!user.passwordHash) {
+    throw createError({ statusCode: 400, statusMessage: 'Set a password before deleting your account' });
+  }
+  if (typeof password !== 'string' || !password) {
+    throw createError({ statusCode: 400, statusMessage: 'Password is required' });
+  }
+  if (!(await passwordHasher.verify(user.passwordHash, password))) {
+    throw createError({ statusCode: 400, statusMessage: 'Password is incorrect' });
+  }
+  if (user.totpEnabled) {
+    if (typeof totpCode !== 'string' || !totpCode || !user.totpSecret || !verifyTotpCode(user.totpSecret, totpCode)) {
+      throw createError({ statusCode: 400, statusMessage: 'Invalid TOTP code' });
+    }
+  }
+
+  const [deleted = null] = await db.transaction(async (tx) => {
+    await ensureAdminRemains(tx, userId);
+    return tx.delete(users).where(eq(users.id, userId)).returning({ avatarFile: users.avatarFile });
+  });
+  if (!deleted) {
+    throw createError({ statusCode: 404, statusMessage: 'User not found' });
+  }
+  // Rows referencing the user are removed by ON DELETE CASCADE; the avatar file lives on disk
+  if (deleted.avatarFile) {
+    await removeAvatarFile(deleted.avatarFile);
+  }
 }
 
 export async function updateUserById(
