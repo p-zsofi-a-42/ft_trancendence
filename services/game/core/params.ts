@@ -3,6 +3,7 @@ export const DEFAULTS = {
 	QUALITY: 10,
 	DEVS: 0,
 	SALP: 0,
+	SUPP: 0,
 	PRICE: 1000,
 	OWNERSHIP: 100,
 

@@ -1,8 +1,9 @@
 import { definePlugin } from "nitro";
 import { db, games, rounds, roundResults } from "@utils/db";
 import type { Game, Round, RoundResult } from "@utils/types";
-import { lte, sql, and, eq } from "drizzle-orm";
 import { publish } from "@utils/redis";
+import { calcEffects } from "@core/causeAndEffect";
+import { lte, sql, and, eq } from "drizzle-orm";
 
 type ResultValues = Omit<RoundResult, "id" | "roundId" | "locked" | "lockedAt">;
 
@@ -108,14 +109,15 @@ async function setUpNextRound(tx: any, round: Round, game: Game, results: RoundR
 			endsAt: sql`now() + ${game.minutesPerRound} * interval '1 minute'`
 		})
 		.returning();
-	const roundResultsCopy = results.map(({ id, roundId, locked, lockedAt, ...rest }) => ({
-		...rest,
-		roundId: nextRound.id,
-	}));
-	// TODO: call calcResults here
-	// const roundResultsCopy = results.map(({ id, roundId, locked, lockedAt, ...rest }: ResultValues): ResultValues => (calcResult({
+	// const nextRoundResults = results.map(({ id, roundId, locked, lockedAt, ...rest }) => ({
 	// 	...rest,
 	// 	roundId: nextRound.id,
-	// }, results.filter(r => r.companyId != rest.companyId))));
-	await tx.insert(roundResults).values(roundResultsCopy);
+	// }));
+
+	// TODO: call calcResults here
+	const nextRoundResults = results.map(({ id, roundId, locked, lockedAt, ...rest }: ResultValues): ResultValues => (calcEffects({
+		...rest,
+		roundId: nextRound.id,
+	}, results)));
+	await tx.insert(roundResults).values(nextRoundResults);
 }
