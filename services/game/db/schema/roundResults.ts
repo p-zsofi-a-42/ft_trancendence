@@ -18,7 +18,7 @@ export const roundResults = pgTable("round_results", {
 	hireDev: bigint("hire_dev", { mode: "number" }).default(0).notNull(),
 	hireSal: bigint("hire_sal", { mode: "number" }).default(0).notNull(),
 	price: bigint("price", { mode: "number" }).notNull(),
-	marketing: bigint("marketing", { mode: "number" }).notNull(),
+	marketing: bigint("marketing", { mode: "number" }).default(0).notNull(),
 	ownership: smallint("ownership").notNull(),
 	locked: boolean("locked").notNull().default(false),
 	lockedAt: timestamp("locked_at"),
@@ -37,4 +37,3 @@ export const roundResults = pgTable("round_results", {
 	index("index_round_results_game").on(t.gameId),
 	index("index_round_results_company").on(t.companyId)
 ]);
-// TODO: add fields
