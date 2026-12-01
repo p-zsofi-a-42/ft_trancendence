@@ -44,9 +44,6 @@ const data = computed(() =>
   }),
 );
 
-// Different dash patterns keep overlapping lines visible
-const DASH_PATTERNS = [undefined, "6 4", "2 3"];
-
 const categories = computed(() =>
   Object.fromEntries(
     props.series.map((s, index) => [
