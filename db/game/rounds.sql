@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS rounds (
 	game_id		BIGINT NOT NULL REFERENCES games(id),
 	index			SMALLINT NOT NULL CHECK (index >= 0),
 	ends_at		TIMESTAMPTZ NOT NULL,
+	paused_at		TIMESTAMPTZ,
 	status		TEXT NOT NULL DEFAULT 'ongoing'
 						CHECK (status IN ('ongoing', 'paused', 'done')),
 	UNIQUE (game_id, index)
