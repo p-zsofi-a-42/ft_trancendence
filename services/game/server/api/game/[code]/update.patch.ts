@@ -39,7 +39,7 @@ export default defineHandler(async (event) => {
     .parse(event.req.headers.get("user-id"));
   const body = await readValidatedBody(event, validInput.parse);
 
-  if ("action" in body && body.action === "leave") {
+  if ("action" in body) {
     let result: { isOwner: boolean; userIds: number[] };
 
     try {
@@ -83,6 +83,7 @@ export default defineHandler(async (event) => {
           await tx.delete(roundResults).where(eq(roundResults.gameId, game.id));
           await tx.delete(rounds).where(eq(rounds.gameId, game.id));
           await tx.delete(companies).where(eq(companies.gameId, game.id));
+          await tx.delete(games).where(eq(games.id, game.id));
 
           return { isOwner, userIds };
         }
@@ -130,8 +131,9 @@ export default defineHandler(async (event) => {
   }
 
   let row = undefined;
+  const settings = settingsInput.parse(body);
 
-  if (Object.keys(body).length === 0)
+  if (Object.keys(settings).length === 0)
     throw new HTTPError({ statusMessage: "empty body", status: 400 });
   try {
     [row] = await db.transaction(async (tx) => {
@@ -157,7 +159,7 @@ export default defineHandler(async (event) => {
         .from(companies)
         .where(eq(companies.gameId, game.id));
 
-      const requestedCapacity = body.nPlayers ?? game.nPlayers;
+      const requestedCapacity = settings.nPlayers ?? game.nPlayers;
 
       if (currentPlayers.length > requestedCapacity) {
         throw new HTTPError({
@@ -167,7 +169,7 @@ export default defineHandler(async (event) => {
       }
       return tx
         .update(games)
-        .set(body)
+        .set(settings)
         .where(eq(games.id, game.id))
         .returning();
     });
