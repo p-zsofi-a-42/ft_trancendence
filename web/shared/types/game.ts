@@ -15,7 +15,7 @@ export type Company = {
 };
 
 export type Player = Company & {
-	user: User,
+	user: Pick<User, "id" | "name">,
 };
 
 export type Game = {

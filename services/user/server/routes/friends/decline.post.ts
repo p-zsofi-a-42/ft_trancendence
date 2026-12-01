@@ -6,7 +6,7 @@ import { publishFriendsChanged } from '~/utils/redis'
 export default defineEventHandler(async (event) => {
   // The requester's ID, sent by the frontend
   const { id } = await readJsonBody(event)
-  if (typeof id !== 'string' || !/^\d+$/.test(id)) {
+  if (typeof id !== 'string' || !/^\d{1,15}$/.test(id)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid friend ID' })
   }
 

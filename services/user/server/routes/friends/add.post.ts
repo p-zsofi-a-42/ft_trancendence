@@ -5,7 +5,7 @@ import { publishFriendsChanged } from '~/utils/redis'
 export default defineEventHandler(async (event) => {
   // Read the friend ID from the request body and validate it
   const { id } = await readJsonBody(event)
-  if (typeof id !== 'string' || !/^\d+$/.test(id)) {
+  if (typeof id !== 'string' || !/^\d{1,15}$/.test(id)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid friend ID' })
   }
   // get the ID of the user making the request and check 
@@ -57,7 +57,11 @@ export default defineEventHandler(async (event) => {
     if (code === '23505') { 
       throw createError({ statusCode: 409, statusMessage: 'Friend request already exists' })
     }
-    else throw err
+    // foreign_key_violation: the addressee does not exist
+    if (code === '23503') {
+      throw createError({ statusCode: 404, statusMessage: 'User not found' })
+    }
+    throw err
   }
 
   await publishFriendsChanged(ownerId, friendId)

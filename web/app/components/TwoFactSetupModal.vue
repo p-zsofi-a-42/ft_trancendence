@@ -17,11 +17,29 @@
         class="mx-auto w-full max-w-sm"
       />
 
+      <!-- Step 0 for accounts with a password: confirm it before a new secret is created -->
+      <form
+        v-if="awaitingPassword"
+        class="flex flex-col items-center gap-4 py-4 text-center"
+        @submit.prevent="startSetup"
+      >
+        <UFormField
+          label="Confirm your password"
+          class="w-full max-w-xs text-center"
+          :ui="{ labelWrapper: 'justify-center', label: 'w-full text-center' }"
+        >
+          <UInput v-model="password" type="password" autocomplete="current-password" class="w-full text-center" />
+        </UFormField>
+        <p v-if="setupError" class="font-system-reply text-sm text-error">{{ setupError }}</p>
+        <UButton type="submit" label="Continue" :loading="startingSetup" :disabled="!password" />
+      </form>
+
       <!-- Step 1: scan QR / copy secret -->
-      <div v-if="step === 0" class="flex flex-col items-center gap-4 py-4 text-center">
+      <div v-else-if="step === 0" class="flex flex-col items-center gap-4 py-4 text-center">
         <p class="text-sm text-muted">
           Scan this QR code with your authenticator app, or enter the secret manually.
         </p>
+        <p v-if="setupError" class="font-system-reply text-sm text-error">{{ setupError }}</p>
         <img v-if="qrDataUrl" :src="qrDataUrl" alt="TOTP QR code" class="h-48 w-48" />
         <UFormField
           label="Secret (manual entry)"
@@ -71,6 +89,7 @@
 import QRCode from 'qrcode'
 
 const open = defineModel<boolean>('open', { default: false })
+const props = defineProps<{ hasPassword?: boolean }>()
 const emit = defineEmits<{ enabled: [] }>()
 
 const steps = [
@@ -86,22 +105,45 @@ const code = ref('')
 const confirming = ref(false)
 const confirmError = ref('')
 const recoveryCodes = ref<string[]>([])
+const password = ref('')
+const awaitingPassword = ref(false)
+const startingSetup = ref(false)
+const setupError = ref('')
 
 // Each time the modal opens, start a fresh setup (new secret) and reset wizard state.
+// Accounts with a password confirm it first.
 watch(open, async (isOpen) => {
   if (!isOpen) return
   step.value = 0
   code.value = ''
+  password.value = ''
   confirmError.value = ''
+  setupError.value = ''
   recoveryCodes.value = []
-
-  const { secret: newSecret, otpauthUrl } = await $fetch<{ secret: string; otpauthUrl: string }>(
-    '/api/auth/totp/setup',
-    { method: 'POST' },
-  )
-  secret.value = newSecret
-  qrDataUrl.value = await QRCode.toDataURL(otpauthUrl)
+  secret.value = ''
+  qrDataUrl.value = ''
+  awaitingPassword.value = !!props.hasPassword
+  if (!awaitingPassword.value)
+    await startSetup()
 })
+
+async function startSetup() {
+  startingSetup.value = true
+  setupError.value = ''
+  try {
+    const { secret: newSecret, otpauthUrl } = await $fetch<{ secret: string; otpauthUrl: string }>(
+      '/api/auth/totp/setup',
+      { method: 'POST', body: { password: password.value || undefined } },
+    )
+    secret.value = newSecret
+    qrDataUrl.value = await QRCode.toDataURL(otpauthUrl)
+    awaitingPassword.value = false
+  } catch (err: any) {
+    setupError.value = err?.statusMessage ?? err?.data?.statusMessage ?? 'Could not start the setup, please try again.'
+  } finally {
+    startingSetup.value = false
+  }
+}
 
 async function confirm() {
   confirming.value = true

@@ -9,6 +9,19 @@ export default defineNuxtConfig({
     'nuxt-charts',
   ],
   devtools: { enabled: true },
+  // Hardening headers for every response. frame-ancestors blocks clickjacking; a script CSP is not set
+  // because Nuxt's inline payload scripts and Nuxt UI would need a nonce setup first.
+  routeRules: {
+    '/**': {
+      headers: {
+        'X-Frame-Options': 'DENY',
+        'Content-Security-Policy': "frame-ancestors 'none'",
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      },
+    },
+  },
   nitro: { 
     experimental: { websocket: true } },
   runtimeConfig: {

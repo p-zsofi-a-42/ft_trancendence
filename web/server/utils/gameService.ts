@@ -1,14 +1,25 @@
 import { createError } from "h3";
+import { SignJWT } from "jose";
+
+// Short-lived token the game service verifies before trusting the user id (see services/game/server/middleware/auth.ts).
+async function signGameToken(userId: number | string): Promise<string> {
+	return new SignJWT({})
+		.setProtectedHeader({ alg: "HS256" })
+		.setSubject(String(userId))
+		.setIssuer("web")
+		.setAudience("game")
+		.setIssuedAt()
+		.setExpirationTime("60s")
+		.sign(new TextEncoder().encode(useRuntimeConfig().tokenSecret));
+}
 
 export async function callGameService<T>(
 	path: string,
-	options: { method?: "GET" | "POST" | "PATCH"; body?: unknown; userId?: number } = {},
+	options: { method?: "GET" | "POST" | "PATCH"; body?: unknown; userId: number | string },
 ): Promise<T> {
-	const headers: Record<string, string> = {}
-
-	// TODO: find a better way to pass information about the user to the service
-	if (options.userId !== undefined)
-		headers["user-id"] = String(options.userId);
+	const headers: Record<string, string> = {
+		authorization: `Bearer ${await signGameToken(options.userId)}`,
+	}
 	try {
 		return await $fetch<T>(`${useRuntimeConfig().gameServiceUrl}${path}`, {
 			method: options.method ?? "POST",
