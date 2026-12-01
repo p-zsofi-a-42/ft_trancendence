@@ -14,11 +14,12 @@ export default defineHandler(async (event) => {
 	const game = await getGameByCode(code);
 	if (game.status !== "done")
 		throw new HTTPError({ status: 409, statusMessage: "game is not finished" });
-
+	// Fetch all companies for the game
 	const comps = await db
 		.select()
 		.from(companies)
 		.where(eq(companies.gameId, game.id));
+	// Fetch all round results for the game
 	const results = await db
 		.select({ result: roundResults, roundIndex: rounds.index })
 		.from(roundResults)
@@ -26,6 +27,7 @@ export default defineHandler(async (event) => {
 		.where(eq(roundResults.gameId, game.id))
 		.orderBy(asc(rounds.index));
 
+	// Construct the per-company history from the round results
 	return {
 		idCode: game.idCode,
 		nRounds: game.nRounds,
@@ -37,6 +39,7 @@ export default defineHandler(async (event) => {
 			const start = first
 				? [{ roundIndex: 0, ...metrics(first), capital: game.seedCapital }]
 				: [];
+			// The subsequent points are derived from the round results
 			return {
 				id: comp.id,
 				userId: comp.userId,
@@ -51,6 +54,9 @@ export default defineHandler(async (event) => {
 	};
 });
 
+/**
+ * Extract the relevant metrics from a round result.
+ */
 function metrics(result: RoundResult) {
 	return {
 		capital: result.capital,

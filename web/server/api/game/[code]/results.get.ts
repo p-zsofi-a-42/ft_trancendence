@@ -2,15 +2,20 @@ import { defineEventHandler } from "h3";
 import type { GameResults, GameResultsData } from "#shared/types/game";
 import { User } from "#shared/types/auth";
 
+/**
+ * API handler to fetch game results along with player information.
+ */
 export default defineEventHandler(async (event: any): Promise<GameResults> => {
 	const gameCode = getRouterParam(event, "code");
 
 	if (!gameCode)
 		throw createError({ message: "Game code is required", status: 400 });
+	// Fetch game results from the game service
 	const results = await callGameService<GameResultsData>(
 		`/api/game/${gameCode}/results`,
 		{ method: "GET" }
 	);
+	// Fetch user information for the players in the game
 	const users = await callUserService<User[]>(
 		"/users/players", {
 		method: "POST",
@@ -18,6 +23,7 @@ export default defineEventHandler(async (event: any): Promise<GameResults> => {
 			userIds: results.companies.map(c => c.userId)
 		}
 	});
+	// Map users by their ID for easy lookup
 	const usersMap = new Map(users.map((u: User) => [Number(u.id), u]));
 	return {
 		...results,

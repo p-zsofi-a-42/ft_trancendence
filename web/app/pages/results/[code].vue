@@ -7,6 +7,7 @@
     <p v-else-if="error">Could not load the results.</p>
     <template v-else-if="results">
       <UCard title="Formula-based chart" class="w-full">
+        <!-- Add formula-based chart here (ARR) -->
         <p>Coming soon: this chart will be calculated by a formula.</p>
       </UCard>
       <ResultsLineChart
