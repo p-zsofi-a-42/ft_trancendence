@@ -2,7 +2,7 @@ import { defineHandler, getRequestHeader, readValidatedBody } from "h3";
 import { HTTPError } from "nitro";
 import z from "zod";
 import { db, games } from "@utils/db";
-import type { Game } from "@utils/db"
+import type { Game } from "@utils/types"
 import { genCode } from "@utils/genGameCode";
 
 const validInput = z.strictObject({

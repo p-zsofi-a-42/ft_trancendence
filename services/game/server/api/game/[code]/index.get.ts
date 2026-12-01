@@ -2,7 +2,8 @@ import { defineHandler, getRequestHeader, getValidatedRouterParams } from "h3";
 import { HTTPError } from "nitro";
 import z from "zod";
 import { eq } from "drizzle-orm"
-import { db, games, Game } from "@utils/db";
+import { db, games } from "@utils/db";
+import type { Game } from "@utils/types";
 
 const validParams = z.object({
 	code: z.string().min(6).max(12)
