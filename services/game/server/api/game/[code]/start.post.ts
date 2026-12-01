@@ -58,7 +58,6 @@ export default defineHandler(async (event) => {
 				});
 			}
 			await tx.insert(roundResults).values(
-				/* TODO: remove hard coded start parameters, store them some place more accessable instead */
 				comps.map((c) => ({
 					gameId: startedGame.id,
 					roundId: round.id,
@@ -68,6 +67,7 @@ export default defineHandler(async (event) => {
 					quality: DEFAULTS.QUALITY,
 					nDevelopers: DEFAULTS.DEVS,
 					nSalespeople: DEFAULTS.SALP,
+					nSupport: DEFAULTS.SUPP,
 					price: DEFAULTS.PRICE,
 					ownership: DEFAULTS.OWNERSHIP,
 				})),

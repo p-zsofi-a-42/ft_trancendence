@@ -101,7 +101,9 @@
             />
             <GameViewStatistics v-if="activeTab === 'statistics'" />
             <GameViewFinance v-if="activeTab === 'finance'" />
-            <GameViewSales v-if="activeTab === 'sales'" />
+            <GameViewSales v-if="activeTab === 'sales'"
+              :user-id="user?.id"
+              v-model="results" />
             <GameViewDevelopment v-if="activeTab === 'development'" />
           </section>
         </main>
@@ -186,6 +188,7 @@ let closedByUs = false;
 let timerId: ReturnType<typeof setInterval> | undefined;
 
 const roundData = ref<Round | null>(null);
+const results = ref<RoundResult | null>(null);
 const remainingMs = ref(0);
 
 function stopTimer() {
@@ -314,6 +317,8 @@ async function setUpTimer() {
     const state = await $fetch<RoundData>(`/api/game/${code}/round`, {
       method: "GET",
     });
+		results.value = await $fetch<RoundResult>(`/api/game/rounds/${state.round.id}/${state.round.gameId}/results`, { method: "GET" });
+		console.log(`results.value: ${JSON.stringify(results.value)}`)
     applyRoundState(state);
   } catch (error: any) {
     console.error("Error fetching game data:", error);
