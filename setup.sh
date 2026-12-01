@@ -86,6 +86,9 @@ TOKEN_KEY=$(openssl rand -hex 16)
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" ".env"
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" "web/.env"
 
+REDIS_KEY=$(openssl rand -hex 16)
+sed -i "s/your_redis_password_here/${REDIS_KEY}/" ".env"
+
 # Reset volumes for default, dev, and test services.
 docker compose --profile dev --profile test down --volumes --remove-orphans
 make clean-cache # throwing away possibly outdated node dependencies
