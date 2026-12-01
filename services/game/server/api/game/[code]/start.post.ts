@@ -4,6 +4,7 @@ import z from "zod";
 import { eq, and, sql } from "drizzle-orm";
 import { db, games, companies, rounds, roundResults } from "@utils/db";
 import { publish } from "@utils/redis";
+import { getUserId } from "@utils/user";
 import type { Game } from "@utils/db";
 
 const validParams = z.object({
@@ -15,11 +16,7 @@ export default defineHandler(async (event) => {
   let game: Game;
 
   try {
-    const userId = z.coerce
-      .number()
-      .int()
-      .positive()
-      .parse(event.req.headers.get("user-id"));
+    const userId = getUserId(event);
 
     game = await db.transaction(async (tx) => {
       // 1. set game status to "ongoing"
