@@ -1,6 +1,6 @@
 import { definePlugin } from "nitro";
 import { db, games, rounds, roundResults } from "@utils/db";
-import type { Game, Round, RoundResult } from "@utils/db";
+import type { Game, Round, RoundResult } from "@utils/types";
 import { lte, sql, and, eq } from "drizzle-orm";
 import { publish } from "@utils/redis";
 
@@ -116,6 +116,6 @@ async function setUpNextRound(tx: any, round: Round, game: Game, results: RoundR
 	// const roundResultsCopy = results.map(({ id, roundId, locked, lockedAt, ...rest }: ResultValues): ResultValues => (calcResult({
 	// 	...rest,
 	// 	roundId: nextRound.id,
-	// })));
+	// }, results.filter(r => r.companyId != rest.companyId))));
 	await tx.insert(roundResults).values(roundResultsCopy);
 }
