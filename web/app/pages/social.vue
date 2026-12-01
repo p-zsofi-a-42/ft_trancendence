@@ -47,7 +47,7 @@ const socialItems = computed<TabsItem[]>(() => [
     <UTabs
       :items="socialItems"
       :ui="{
-        root: 'bg-accented/70 rounded-2xl p-4 h-full',
+        root: 'bg-muted/70 rounded-2xl p-4 h-full',
         content: 'h-full text-text text-center m-2',
       }"
     >

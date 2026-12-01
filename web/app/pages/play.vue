@@ -1,6 +1,7 @@
 <template>
   <UCard
     title="Play The Game"
+    variant="subtle"
     :ui="{
       title: 'text-2xl',
       body: 'text-center justify-center items-center mx-auto w-full',
