@@ -79,13 +79,14 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       method: "POST",
       body: { name, email, password },
     });
+    toast.add({ title: "Registration successful" });
     await navigateTo("/login");
   } catch (err) {
     const message =
       (err as { data?: { message?: string } }).data?.message ??
-      "Register failed";
+      "Registration failed";
 
-    toast.add({ title: "Register failed", description: message });
+    toast.add({ title: "Registration failed", description: message });
   } finally {
     loading.value = false;
   }
