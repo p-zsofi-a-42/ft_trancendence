@@ -55,7 +55,6 @@ help:
 
 # Development
 dev: stop-prod
-	bash ./setup.sh --if-needed
 	docker compose --profile dev up -d --build web-dev
 
 dev-view: stop-prod

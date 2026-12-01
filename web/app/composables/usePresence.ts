@@ -3,6 +3,7 @@ type PresenceMessage =
   | { type: 'snapshot', online: string[] }
   | { type: 'presence', userId: string, online: boolean }
   | { type: 'friends' }
+  | { type: 'chats' }
 
 const PING_MS = 30_000
 const SNAPSHOT_MS = 60_000
@@ -39,6 +40,8 @@ export function usePresence() {
     const msg = JSON.parse(raw) as PresenceMessage
     if (msg.type === 'friends') {
       refreshNuxtData(['friends-list', 'blocked-list'])
+    } else if (msg.type === 'chats') {
+      refreshNuxtData('chats-unread')
     } else if (msg.type === 'snapshot') {
       onlineIds.value = msg.online
     } else {
@@ -70,6 +73,8 @@ export function usePresence() {
 
       ws.onopen = () => {
         backoff = 1000
+        // Messages that arrived while disconnected are not pushed, so refetch the unread count
+        refreshNuxtData('chats-unread')
         pingTimer = setInterval(() => send({ type: 'ping' }), PING_MS)
         snapshotTimer = setInterval(() => send({ type: 'snapshot' }), SNAPSHOT_MS)
       }

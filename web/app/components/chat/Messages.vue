@@ -9,6 +9,20 @@
         body: 'p-4',
       }"
     >
+      <template #default>
+        <span class="flex items-center gap-2">
+          Messages
+          <UBadge
+            v-if="unreadTotal > 0"
+            color="error"
+            variant="solid"
+            size="sm"
+            class="rounded-full font-bold"
+          >
+            {{ unreadTotal }}
+          </UBadge>
+        </span>
+      </template>
       <template #messages>
         <div class="flex h-96 min-h-0 p-2">
           <aside v-if="!selectedFriend" class="min-h-0 flex-1 overflow-y-auto">
@@ -28,6 +42,17 @@
 
             <UScrollArea v-else>
               <CustomUserList :list="friends">
+                <template #after-user="{ user }">
+                  <UBadge
+                    v-if="(unreadByFriend.get(String(user.id)) ?? 0) > 0"
+                    color="error"
+                    variant="solid"
+                    size="sm"
+                    class="ml-2 self-center rounded-full font-bold"
+                  >
+                    {{ unreadByFriend.get(String(user.id)) }}
+                  </UBadge>
+                </template>
                 <template #trailing="{ user }">
                   <UButton
                     icon="i-myOwn-message-square"
@@ -56,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ConversationResult } from "#shared/types/chats";
+import type { ConversationEntry, ConversationResult } from "#shared/types/chats";
 import type { FriendEntry } from "#shared/types/friends";
 
 const items = [{ label: "Messages", value: "messages", slot: "messages" }];
@@ -70,8 +95,33 @@ const { data: friendData, error: friendsError } = await useFetch<FriendEntry[]>(
   },
 );
 
+const { data: chatData } = await useFetch<ConversationEntry[]>("/api/chats", {
+  key: "chats-unread",
+  default: () => [],
+});
+const unreadTotal = computed(() =>
+  (chatData.value ?? []).reduce((sum, chat) => sum + Number(chat.unread_count), 0),
+);
+const unreadByFriend = computed(() =>
+  new Map((chatData.value ?? []).map((chat) => [chat.friend_id, Number(chat.unread_count)])),
+);
+const lastMessageByFriend = computed(() =>
+  new Map(
+    (chatData.value ?? []).map((chat) => [
+      chat.friend_id,
+      chat.last_message_at ? Date.parse(chat.last_message_at) : 0,
+    ]),
+  ),
+);
+
 const friends = computed(() =>
-  (friendData.value ?? []).filter((friend) => friend.friendship === "friends"),
+  (friendData.value ?? [])
+    .filter((friend) => friend.friendship === "friends")
+    .sort(
+      (a, b) =>
+        (lastMessageByFriend.value.get(String(b.id)) ?? 0) -
+        (lastMessageByFriend.value.get(String(a.id)) ?? 0),
+    ),
 );
 
 const openingId = ref<string | null>(null);
@@ -81,6 +131,8 @@ const conversation = ref<ConversationResult | null>(null);
 function closeConversation() {
   selectedFriend.value = null;
   conversation.value = null;
+  // Sending a message changes the order of this list, but the sender is not notified, so refetch
+  refreshNuxtData("chats-unread");
 }
 
 async function openConversation(friend: FriendEntry) {

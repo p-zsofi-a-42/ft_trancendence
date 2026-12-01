@@ -1,5 +1,5 @@
 <template>
-  <div v-if="user">
+  <UContainer v-if="user" class="py-4">
     <UCard
       :ui="{
         root: 'text-text',
@@ -100,8 +100,41 @@
           </div>
         </UForm>
       </div>
+      <div class="pt-4 space-y-3">
+        <h3 class="font-semibold text-error">Delete account</h3>
+        <p class="text-sm text-muted">
+          Permanently deletes your account, including your friends, chats and profile picture. This cannot be undone.
+        </p>
+        <p v-if="!user.hasPassword" class="text-sm text-muted">Set a password first to delete your account.</p>
+        <UButton label="Delete account" color="error" :disabled="!user.hasPassword" @click="openDeleteAccount" />
+      </div>
     </UCard>
-</div>
+    <UModal v-model:open="deleteOpen" title="Delete account" :ui="{ content: 'max-w-md' }">
+      <template #body>
+        <UForm :schema="deleteSchema" :state="deleteForm" class="space-y-3" @submit="deleteAccount">
+          <p class="text-sm">Enter your password to confirm. This permanently deletes your account.</p>
+          <FormFieldString name="password" label="Password" type="password" v-model="deleteForm.password" required />
+          <FormFieldString
+            v-if="user.totpEnabled"
+            name="totpCode"
+            label="Authenticator code"
+            v-model="deleteForm.totpCode"
+            required
+          />
+          <div class="flex gap-2 pt-2">
+            <UButton type="submit" label="Delete my account" color="error" :loading="deletingAccount" />
+            <UButton
+              label="Cancel"
+              color="neutral"
+              variant="ghost"
+              :disabled="deletingAccount"
+              @click="deleteOpen = false"
+            />
+          </div>
+        </UForm>
+      </template>
+    </UModal>
+  </UContainer>
 <!-- TEMP: for manual testing of the 2FA wizard, pending a dedicated settings page -->
 <TwoFactAuth />
 </template>
@@ -211,6 +244,46 @@ async function savePassword(event: FormSubmitEvent<z.output<typeof passwordSchem
     toast.add({ title: "Password update failed", description: message });
   } finally {
     savingPassword.value = false;
+  }
+}
+
+// Account deletion is permanent, so it is confirmed with the password (and an authenticator code when 2FA is on)
+const deleteOpen = ref(false);
+const deletingAccount = ref(false);
+const deleteForm = reactive({ password: "", totpCode: "" });
+const deleteSchema = z
+  .object({
+    password: z.string(),
+    totpCode: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.password) {
+      ctx.addIssue({ code: "custom", path: ["password"], message: "Password is required" });
+    }
+    if (user.value?.totpEnabled && !data.totpCode) {
+      ctx.addIssue({ code: "custom", path: ["totpCode"], message: "Authenticator code is required" });
+    }
+  });
+
+function openDeleteAccount() {
+  Object.assign(deleteForm, { password: "", totpCode: "" });
+  deleteOpen.value = true;
+}
+
+async function deleteAccount(event: FormSubmitEvent<z.output<typeof deleteSchema>>) {
+  deletingAccount.value = true;
+  try {
+    await $fetch("/api/auth/account", {
+      method: "DELETE",
+      body: { password: event.data.password, totpCode: event.data.totpCode },
+    });
+    await useUserSession().clear();
+    await navigateTo("/login");
+  } catch (err) {
+    const message = (err as { data?: { message?: string } }).data?.message ?? "Please try again";
+    toast.add({ title: "Account deletion failed", description: message });
+  } finally {
+    deletingAccount.value = false;
   }
 }
 
