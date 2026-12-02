@@ -1,5 +1,6 @@
 // Route for user registration
-
+import {normalizeEmail, normalizeName, isValidPassword } from '../../utils/validation'
+import { hasServiceToken } from '../../utils/auth'
 /**
  * Reads Json body (name, email, password) from the request.
  * Validates the input and ensures the username is unique.

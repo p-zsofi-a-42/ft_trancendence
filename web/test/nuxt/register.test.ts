@@ -122,7 +122,10 @@ describe('Register page', () => {
 
     expect(registerApi.calls.map(c => c.body)).toEqual([{ name: 'new-user', email: 'new@example.com', password: 'password123' }])
     expect(navigateToMock).toHaveBeenCalledWith('/login')
-    expect(toastAdd).not.toHaveBeenCalled()
+    expect(toastAdd).toHaveBeenCalledTimes(1)
+    expect(toastAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Registration successful', color: 'success' }),
+    )
   })
 
   it('shows the server message and stays on the page when registration fails', async () => {
@@ -133,7 +136,7 @@ describe('Register page', () => {
     await flushPromises()
 
     expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Register failed', description: 'Email already registered' }),
+      expect.objectContaining({ title: 'Registration failed', description: 'Email already registered' }),
     )
     expect(navigateToMock).not.toHaveBeenCalled()
   })

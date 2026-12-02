@@ -45,13 +45,21 @@ describe('game/[code]/players.get.ts', () => {
 
   it('calls both services on behalf of the logged-in user', async () => {
     callGameService.mockResolvedValue([{ id: 1, userId: 7, name: 'ACME' }])
-    mocks.callUserService.mockResolvedValue([])
+    mocks.callUserService.mockResolvedValue([{ id: 7, name: 'alice' }])
     await (await loadRoute('game/[code]/players.get.ts'))(makeEvent({ user: asUser({ id: '7' }), params: { code: 'ABC123' } }))
-
+  
     expect(callGameService).toHaveBeenCalledWith('/api/game/ABC123/companies', { method: 'GET', userId: '7' })
     expect(mocks.callUserService).toHaveBeenCalledWith('/users/players', {
       method: 'POST', userId: '7', body: { userIds: [7] },
     })
+  })
+  
+  it('answers 502 when the user service does not return a player', async () => {
+    callGameService.mockResolvedValue([{ id: 1, userId: 7, name: 'ACME' }])
+    mocks.callUserService.mockResolvedValue([])
+    await expect(
+      (await loadRoute('game/[code]/players.get.ts'))(makeEvent({ user: asUser({ id: '7' }), params: { code: 'ABC123' } })),
+    ).rejects.toMatchObject({ statusCode: 502 })
   })
 })
 

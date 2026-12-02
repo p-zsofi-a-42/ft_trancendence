@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import {normalizeEmail, normalizeName} from '../../utils/validation'
 
 // Updates the authenticated user's name and/or email. Omitted fields stay unchanged; an empty email clears it
 // (rejected for accounts with a password, which need an email to log in).
