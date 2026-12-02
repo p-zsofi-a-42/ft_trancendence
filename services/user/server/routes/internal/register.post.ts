@@ -1,4 +1,5 @@
 // Route for user registration
+const USERNAME_PATTERN = /^[a-zA-Z0-9_-]+$/
 
 /**
  * Reads Json body (name, email, password) from the request.
@@ -8,7 +9,7 @@
  */
 export default defineEventHandler(async (event) => {
   const { name, email, password } = await readJsonBody(event)
-  if (typeof name !== 'string' || !name || name.includes('@')
+  if (typeof name !== 'string' || name.length < 4 || !USERNAME_PATTERN.test(name)
     || (!email && typeof email !== 'string')
     || typeof password !== 'string' || !password)
   {

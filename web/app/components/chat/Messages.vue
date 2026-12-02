@@ -5,6 +5,7 @@
       :ui="{
         root: 'rounded-tl-2xl bg-bg shadow-lg',
         trigger: 'px-4 py-3',
+        trailingIcon: 'rotate-180 group-data-[state=open]:rotate-0',
         content: 'border-t border-accented',
         body: 'p-4',
       }"
