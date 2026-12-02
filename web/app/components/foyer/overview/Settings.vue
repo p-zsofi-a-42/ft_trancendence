@@ -75,9 +75,9 @@ import * as z from "zod";
 
 // This is being used throughout the file, change if needed
 const limits = {
-  nPlayers: { min: 1, max: 5 },
+  nPlayers: { min: 2, max: 5 },
   nRounds: { min: 1, max: 34 },
-  seedCapital: { min: 1, max: 1_000_000 },
+  seedCapital: { min: 100_000, max: 100_000_000 },
   minutesPerRound: { min: 1, max: 60 },
 };
 
