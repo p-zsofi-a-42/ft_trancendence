@@ -154,7 +154,14 @@ const editing = ref(false);
 const saving = ref(false);
 const form = reactive({ name: "", email: "" });
 const schema = z.object({
-  name: z.string().trim().min(4, "Name must be at least 4 characters"),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .min(4, "Name must be at least 4 characters")
+    .regex(
+      /^[a-zA-Z0-9-]+$/,
+      "Use only letters and, numbers, or hyphens",
+    ),
   email: z.string().trim().email("Invalid email").or(z.literal("")),
 });
 
@@ -173,7 +180,10 @@ async function saveProfile(event: FormSubmitEvent<z.output<typeof schema>>) {
     });
     await Promise.all([refreshProfile(), useUserSession().fetch()]);
     editing.value = false;
-    toast.add({ title: "Profile updated" });
+    toast.add({
+      title: "Profile updated",
+      color: "success"
+    });
   } catch (err) {
     const message = (err as { data?: { message?: string } }).data?.message ?? "Please try again";
     toast.add({ title: "Update failed", description: message });
@@ -238,7 +248,10 @@ async function savePassword(event: FormSubmitEvent<z.output<typeof passwordSchem
     });
     await Promise.all([refreshProfile(), useUserSession().fetch()]);
     cancelPasswordChange();
-    toast.add({ title: "Password saved" });
+    toast.add({ 
+      title: "Password saved",
+      color: "success"
+    });
   } catch (err) {
     const message = (err as { data?: { message?: string } }).data?.message ?? "Please try again";
     toast.add({ title: "Password update failed", description: message });
@@ -305,7 +318,10 @@ async function uploadAvatar(event: Event) {
   try {
     await $fetch("/api/auth/avatar", { method: "POST", body });
     avatarVersion.value++;
-    toast.add({ title: "Profile picture updated" });
+    toast.add({
+      title: "Profile picture updated",
+      color: "success"
+    });
   } catch (err) {
     const message = (err as { data?: { message?: string } }).data?.message ?? "Please try again";
     toast.add({ title: "Upload failed", description: message });
@@ -332,7 +348,10 @@ async function unlink(p: { name: string; label: string }) {
   try {
     await $fetch("/api/auth/oauth/unlink", { method: "POST", body: { provider: p.name } });
     await refreshAccounts();
-    toast.add({ title: `${p.label} unlinked` });
+    toast.add({
+      title: `${p.label} unlinked`,
+      color: "success"
+    });
   } catch (err) {
     const message = (err as { data?: { message?: string } }).data?.message ?? "Please try again";
     toast.add({ title: "Unlink failed", description: message });
@@ -348,7 +367,11 @@ onMounted(() => {
   const status = route.query.oauth;
   const label = PROVIDERS.find(p => p.name === route.query.provider)?.label ?? "Provider";
   if (status === "linked") {
-    toast.add({ title: `${label} linked`, description: `Your ${label} account is now linked.` });
+    toast.add({
+      title: `${label} linked`,
+      description: `Your ${label} account is now linked.`,
+      color: "success",
+    });
   } else if (status === "link_conflict") {
     toast.add({ title: `${label} not linked`, description: `This ${label} account is already linked to a user.` });
   }
