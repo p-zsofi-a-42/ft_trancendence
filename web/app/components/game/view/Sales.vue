@@ -7,15 +7,19 @@
       @submit="submit"
     >
       <FormFieldNumber
-        v-model="resultsModel.nDevelopers"
-        label="Developer"
-        name="nDeveloper"
+        v-model="resultsModel.marketing"
+        label="Marketing"
+        name="marketing"
+				:min="0"
+				:max="50_000"
+        :step="1_000"
       />
 
       <FormFieldNumber
         v-model="resultsModel.nSalespeople"
         label="Sales people"
         name="nSalespeople"
+				:min="0"
       />
     </UForm>
     <template #footer>
@@ -44,7 +48,7 @@ async function submit(event) {
 		const updated = await $fetch<Game>(`/api/game/rounds/${resultsModel.value.id}/${resultsModel.value.gameId}/results`, {
       method: "PATCH",
 			body: {
-				nDevelopers: event.data.nDevelopers,
+				marketing: event.data.marketing,
 				nSalespeople: event.data.nSalespeople,
 			},
     });

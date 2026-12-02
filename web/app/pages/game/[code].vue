@@ -99,12 +99,10 @@
               v-if="activeTab === 'overview'"
               :resize="overviewResize"
             />
-            <GameViewStatistics v-if="activeTab === 'statistics'" />
-            <GameViewFinance v-if="activeTab === 'finance'" />
-            <GameViewSales v-if="activeTab === 'sales'"
-              :user-id="user?.id"
-              v-model="results" />
-            <GameViewDevelopment v-if="activeTab === 'development'" />
+            <GameViewStatistics v-if="activeTab === 'statistics'" :user-id="user?.id" v-model="results" />
+            <GameViewFinance v-if="activeTab === 'finance'" :user-id="user?.id" v-model="results" />
+            <GameViewSales v-if="activeTab === 'sales'" :user-id="user?.id" v-model="results" />
+            <GameViewDevelopment v-if="activeTab === 'development'" :user-id="user?.id" v-model="results" />
           </section>
         </main>
       </template>

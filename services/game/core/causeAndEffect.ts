@@ -2,6 +2,8 @@ import { DEFAULTS } from "@core/params";
 import { mean, sum, max, min, floor } from "mathjs";
 import type { RoundResult, CauseAndEffect } from "@utils/types";
 
+// TODO: protect
+
 // TODO: add weights marketing
 const marketAppeal = (i: RoundResult, competitors: RoundResult[]): number => {
 	const avgQ = competitors.map((c: RoundResult): number => c.quality);
