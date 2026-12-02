@@ -46,6 +46,11 @@ export type Game = {
   createdAt: string;
 };
 
+export type ActiveGame = {
+  idCode: string;
+  status: "ongoing";
+};
+
 export type Round = {
   id: number;
   index: number;
