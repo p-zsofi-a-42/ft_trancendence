@@ -60,11 +60,11 @@ describe('usePresence', () => {
       expect(presence.onlineIds.value).toEqual(['2'])
     })
 
-    it('refreshes the friend and block lists when friendships change', async () => {
+    it('refreshes the friend and block lists and the social activity when friendships change', async () => {
       const socket = await connect()
       socket.receive({ type: 'friends' })
 
-      expect(refreshMock).toHaveBeenCalledWith(['friends-list', 'blocked-list'])
+      expect(refreshMock).toHaveBeenCalledWith(['friends-list', 'blocked-list', 'social-activity'])
     })
 
     it('refreshes the unread counts when a chat changes', async () => {

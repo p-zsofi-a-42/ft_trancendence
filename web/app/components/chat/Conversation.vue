@@ -15,7 +15,11 @@
           @click="emit('close')"
         />
         <CustomUser :user="props.friendUser" class="mx-auto" />
-        <UButton icon="i-lucide-info" />
+        <UButton
+          icon="i-lucide-info"
+          aria-label="View profile"
+          @click="viewProfile"
+        />
       </div>
     </template>
 
@@ -78,6 +82,10 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 
 const { user } = useUserSession();
+
+function viewProfile() {
+  return navigateTo(`/profile/${props.friendUser.id}`);
+}
 
 const { data, error } = await useFetch<ChatMessage[]>(
   () => `/api/chats/${props.conversationId}/messages`,
@@ -219,6 +227,7 @@ async function send() {
     }, 0);
   }
 }
+
 </script>
 
 <style scoped lang="css">
