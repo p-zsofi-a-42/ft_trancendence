@@ -1,12 +1,34 @@
+<template>
+  <UContainer class="h-full py-4">
+    <UTabs
+      :items="socialItems"
+      :ui="{
+        root: 'bg-accented/70 rounded-2xl p-4 h-full',
+        content: 'h-full text-text text-center m-2',
+      }"
+    >
+      <template #friends>
+        <SocialFriendList />
+      </template>
+      <template #requests>
+        <SocialGetRequest />
+      </template>
+      <template #blocks>
+        <SocialBlockedList />
+      </template>
+      <template #add>
+        <SocialSendRequest />
+      </template>
+    </UTabs>
+  </UContainer>
+</template>
+
 <script setup lang="ts">
 import type { FriendshipResult, SearchResult, SocialActivity } from "#shared/types/friends";
 import type { TabsItem } from "@nuxt/ui";
 import type { FriendEntry } from "#shared/types/friends";
 
-const { data: user, error } = await useFetch("/api/auth/profile");
-if (error.value) {
-  await navigateTo("/login");
-}
+definePageMeta({ middleware: "auth" });
 
 const { data: friends } = useFetch<FriendEntry[]>("/api/friends", {
   key: "friends-list",
@@ -55,29 +77,3 @@ const socialItems = computed<TabsItem[]>(() => [
 ]);
 
 </script>
-
-
-<template>
-  <UContainer class="h-full py-4">
-    <UTabs
-      :items="socialItems"
-      :ui="{
-        root: 'bg-accented/70 rounded-2xl p-4 h-full',
-        content: 'h-full text-text text-center m-2',
-      }"
-    >
-      <template #friends>
-        <SocialFriendList />
-      </template>
-      <template #requests>
-        <SocialGetRequest />
-      </template>
-      <template #blocks>
-        <SocialBlockedList />
-      </template>
-      <template #add>
-        <SocialSendRequest />
-      </template>
-    </UTabs>
-  </UContainer>
-</template>
