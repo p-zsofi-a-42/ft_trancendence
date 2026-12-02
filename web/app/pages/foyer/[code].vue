@@ -48,27 +48,35 @@
               3
             </UCard>
           </div>
-          <div v-if="stepper?.hasNext" class="ml-auto flex p-4 pt-0">
+
+          <div class="flex py-2">
             <UButton
-              class="mx-3 bg-fancy-dark disabled:opacity-0 hover:bg-fancy-dark/50"
-              size="xl"
+              label="Leave"
               variant="foyer"
-              :disabled="!stepper?.hasPrev"
-              @click="stepper?.prev()"
-            >
-              Back
-            </UButton>
-            <UButton
-              class="disabled:opacity-0"
               size="xl"
-              variant="foyer"
-              :disabled="!stepper?.hasNext"
-              @click="
-                activeStep === 'foyer-setup' ? stepper?.next() : startGame()
-              "
-            >
-              {{ activeStep === "foyer-setup" ? "Next" : "Start" }}
-            </UButton>
+              class="bg-fancy-dark"
+              @click="leaveFoyer"
+            />
+            <div v-if="stepper?.hasNext" class="ml-auto flex gap-2 h-full">
+              <UButton
+                label="Back"
+                class="bg-fancy-dark disabled:opacity-0 hover:bg-fancy-dark/50 w-16"
+                size="xl"
+                variant="foyer"
+                :disabled="!stepper?.hasPrev"
+                @click="stepper?.prev()"
+              />
+              <UButton
+                :label="activeStep === 'foyer-setup' ? 'Next' : 'Start'"
+                class="disabled:opacity-0 w-16"
+                size="xl"
+                variant="foyer"
+                :disabled="!stepper?.hasNext"
+                @click="
+                  activeStep === 'foyer-setup' ? stepper?.next() : startGame()
+                "
+              />
+            </div>
           </div>
         </div>
       </template>
@@ -140,16 +148,26 @@ async function connectWebSocket() {
       payloadEvent.type === "kicked" &&
       String(payloadEvent.userId) === String(user.value?.id)
     ) {
+      const description =
+        payloadEvent.reason === "owner_left"
+          ? "The foyer owner closed the foyer."
+          : payloadEvent.reason === "left"
+            ? "You left the foyer."
+            : "The foyer owner removed you from the game.";
+
       toast.add({
         title: "Removed from foyer",
-        description: "The foyer owner kicked you from the game.",
+        description,
         color: "warning",
       });
       await navigateTo("/play");
       return;
     }
 
-    if (payloadEvent.type === "joined" || payloadEvent.type === "kicked") {
+    if (
+      payloadEvent.type === "joined" ||
+      (payloadEvent.type === "kicked" && payloadEvent.reason !== "owner_left")
+    ) {
       [players.value, companies.value] = await Promise.all([
         $fetch<Player[]>(`/api/game/${gameCode}/players`),
         $fetch<Company[]>(`/api/game/${gameCode}/companies`),
@@ -255,6 +273,23 @@ async function saveCompanyConfig(config: CompanyConfig) {
         error,
         "Failed to save company settings.",
       ),
+      color: "error",
+    });
+  }
+}
+
+async function leaveFoyer() {
+  try {
+    await $fetch<{ success: true }>(`/api/foyer/${gameCode}/update`, {
+      method: "PATCH",
+      body: { action: "leave" },
+    });
+
+    await navigateTo("/play");
+  } catch (error) {
+    toast.add({
+      title: "Could not leave foyer",
+      description: getApiErrorMessage(error, "Failed to leave the foyer."),
       color: "error",
     });
   }

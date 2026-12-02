@@ -12,13 +12,13 @@
     <UForm
       id="foyer-settings-form"
       class="flex flex-col gap-4"
-      :state="settingsModel"
+      :state="settingsDraft"
       :schema="settingsSchema"
       :disabled="!props.isGameOwner"
       @submit="submit"
     >
       <FormFieldNumber
-        v-model="settingsModel.nPlayers"
+        v-model="settingsDraft.nPlayers"
         label="Number of Players"
         name="nPlayers"
         :min="limits.nPlayers.min"
@@ -28,7 +28,7 @@
       />
 
       <FormFieldNumber
-        v-model="settingsModel.nRounds"
+        v-model="settingsDraft.nRounds"
         label="Number of rounds"
         name="nRounds"
         :min="limits.nRounds.min"
@@ -37,7 +37,7 @@
       />
 
       <FormFieldNumber
-        v-model="settingsModel.seedCapital"
+        v-model="settingsDraft.seedCapital"
         label="Starting capital"
         name="seedCapital"
         :min="limits.seedCapital.min"
@@ -47,7 +47,7 @@
       />
 
       <FormFieldNumber
-        v-model="settingsModel.minutesPerRound"
+        v-model="settingsDraft.minutesPerRound"
         label="Minutes per round"
         name="minutesPerRound"
         :min="limits.minutesPerRound.min"
@@ -107,16 +107,21 @@ function getEditableSettings(game: Game): EditableSettings {
   };
 }
 
+const settingsDraft = ref(getEditableSettings(settingsModel.value));
 const savedSettings = ref(getEditableSettings(settingsModel.value));
 
-const hasChanges = computed(() => {
-  const current = getEditableSettings(settingsModel.value);
+watch(settingsModel, (game) => {
+  const saved = getEditableSettings(game);
+  savedSettings.value = saved;
+  settingsDraft.value = { ...saved };
+});
 
+const hasChanges = computed(() => {
   return (
-    current.nPlayers !== savedSettings.value.nPlayers ||
-    current.nRounds !== savedSettings.value.nRounds ||
-    current.seedCapital !== savedSettings.value.seedCapital ||
-    current.minutesPerRound !== savedSettings.value.minutesPerRound
+    settingsDraft.value.nPlayers !== savedSettings.value.nPlayers ||
+    settingsDraft.value.nRounds !== savedSettings.value.nRounds ||
+    settingsDraft.value.seedCapital !== savedSettings.value.seedCapital ||
+    settingsDraft.value.minutesPerRound !== savedSettings.value.minutesPerRound
   );
 });
 
@@ -129,6 +134,7 @@ async function submit(event: FormSubmitEvent<z.infer<typeof settingsSchema>>) {
 
     settingsModel.value = updated;
     savedSettings.value = getEditableSettings(updated);
+    settingsDraft.value = getEditableSettings(updated);
   } catch (error) {
     toast.add({
       title: "Could not save settings",

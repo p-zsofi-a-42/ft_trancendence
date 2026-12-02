@@ -1,8 +1,8 @@
 import { defineHandler, readValidatedBody, getValidatedRouterParams } from "h3";
 import { HTTPError } from "nitro";
-import z from "zod";
+import z, { iso } from "zod";
 import { and, eq, not } from "drizzle-orm";
-import { games, companies, db } from "@utils/db";
+import { games, companies, rounds, roundResults, db } from "@utils/db";
 import { publish } from "@utils/redis";
 import { getUserId } from "@utils/user";
 
@@ -10,7 +10,8 @@ const validParams = z.object({
   code: z.string().min(6).max(12),
 });
 
-const validInput = z
+// Validates Input from foyer settings
+const settingsInput = z
   .strictObject({
     nPlayers: z.number().int().min(1).max(5),
     nRounds: z.number().int().min(1).max(40),
@@ -18,6 +19,13 @@ const validInput = z
     minutesPerRound: z.number().int().min(1).max(60),
   })
   .partial();
+
+// Validates Leaving from foyer
+const leaveInput = z.strictObject({
+  action: z.literal("leave"),
+});
+
+const validInput = z.union([settingsInput, leaveInput]);
 
 /*
  * Update a game, identified by its game code, with the fields provided in the request body validated against the validInput schema.
@@ -27,9 +35,102 @@ export default defineHandler(async (event) => {
   const routerParams = await getValidatedRouterParams(event, validParams);
   const userId = getUserId(event);
   const body = await readValidatedBody(event, validInput.parse);
-  let row = undefined;
 
-  if (Object.keys(body).length === 0)
+  if ("action" in body) {
+    let result: { isOwner: boolean; userIds: number[] };
+
+    try {
+      result = await db.transaction(async (tx) => {
+        const [game] = await tx
+          .select({
+            id: games.id,
+            creatorId: games.creatorId,
+            status: games.status,
+          })
+          .from(games)
+          .where(eq(games.idCode, routerParams.code))
+          .for("update");
+
+        if (!game) {
+          throw new HTTPError({
+            status: 404,
+            statusMessage: "Foyer not found",
+          });
+        }
+
+        if (game.status !== "created") {
+          throw new HTTPError({
+            status: 400,
+            statusMessage: "Players can only leave before the game starts",
+          });
+        }
+
+        // If Owner leaves the game gets cleaned up and removed
+        const isOwner = game.creatorId === userId;
+        if (isOwner) {
+          const participants = await tx
+            .select({ userId: companies.userId })
+            .from(companies)
+            .where(eq(companies.gameId, game.id));
+
+          const userIds = [
+            ...new Set([game.creatorId, ...participants.map((p) => p.userId)]),
+          ];
+
+          await tx.delete(roundResults).where(eq(roundResults.gameId, game.id));
+          await tx.delete(rounds).where(eq(rounds.gameId, game.id));
+          await tx.delete(companies).where(eq(companies.gameId, game.id));
+          await tx.delete(games).where(eq(games.id, game.id));
+
+          return { isOwner, userIds };
+        }
+
+        const [company] = await tx
+          .select({ id: companies.id })
+          .from(companies)
+          .where(
+            and(eq(companies.gameId, game.id), eq(companies.userId, userId)),
+          );
+
+        if (!company) {
+          throw new HTTPError({
+            status: 403,
+            statusMessage: "You are not a member of this foyer",
+          });
+        }
+
+        await tx.delete(companies).where(eq(companies.id, company.id));
+
+        return { isOwner, userIds: [userId] };
+      });
+    } catch (error: unknown) {
+      if (error instanceof HTTPError) throw error;
+
+      console.error(
+        "Failed to leave foyer:",
+        error instanceof Error ? error.message : error,
+      );
+      throw new HTTPError({
+        status: 500,
+        statusMessage: "Failed to leave foyer",
+      });
+    }
+
+    for (const kickedUserId of result.userIds) {
+      await publish(`game:session:${routerParams.code}`, {
+        type: "kicked",
+        userId: kickedUserId,
+        reason: result.isOwner ? "owner_left" : "left",
+      });
+    }
+
+    return { success: true as const };
+  }
+
+  let row = undefined;
+  const settings = settingsInput.parse(body);
+
+  if (Object.keys(settings).length === 0)
     throw new HTTPError({ statusMessage: "empty body", status: 400 });
   try {
     [row] = await db.transaction(async (tx) => {
@@ -55,7 +156,7 @@ export default defineHandler(async (event) => {
         .from(companies)
         .where(eq(companies.gameId, game.id));
 
-      const requestedCapacity = body.nPlayers ?? game.nPlayers;
+      const requestedCapacity = settings.nPlayers ?? game.nPlayers;
 
       if (currentPlayers.length > requestedCapacity) {
         throw new HTTPError({
@@ -65,7 +166,7 @@ export default defineHandler(async (event) => {
       }
       return tx
         .update(games)
-        .set(body)
+        .set(settings)
         .where(eq(games.id, game.id))
         .returning();
     });
