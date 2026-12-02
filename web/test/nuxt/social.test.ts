@@ -7,6 +7,7 @@ import GetRequest from '../../app/components/social/GetRequest.vue'
 import SendRequest from '../../app/components/social/SendRequest.vue'
 import BlockedList from '../../app/components/social/BlockedList.vue'
 import SocialPage from '../../app/pages/social.vue'
+import authMiddleware from '../../app/middleware/auth'
 import { mockEndpoint } from '../helpers/endpoints'
 import { clickButton, clickRowButton, queryButton, rowWithText, setInput } from '../helpers/forms'
 import { mountInApp } from '../helpers/mount'
@@ -32,9 +33,8 @@ const blocksGet = mockEndpoint('/api/blocks', 'GET', [])
 const blockPost = mockEndpoint('/api/blocks/block', 'POST')
 const unblockPost = mockEndpoint('/api/blocks/unblock', 'POST')
 const searchPost = mockEndpoint('/api/auth/search', 'POST', [])
-const profileGet = mockEndpoint('/api/auth/profile', 'GET', { id: '1', name: 'alice' })
 const seenPost = mockEndpoint('/api/social/seen', 'POST', { unseen: 0 })
-const endpoints = [friendsGet, addPost, acceptPost, declinePost, removePost, blocksGet, blockPost, unblockPost, searchPost, profileGet, seenPost]
+const endpoints = [friendsGet, addPost, acceptPost, declinePost, removePost, blocksGet, blockPost, unblockPost, searchPost, seenPost]
 
 const toasted = (match: Record<string, string>) =>
   vi.waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining(match)))
@@ -298,15 +298,25 @@ describe('Blocked list', () => {
   })
 })
 
-describe('Social page', () => {
-  it('redirects to the login page when not logged in', async () => {
-    profileGet.fail(401, 'Unauthorized')
-    await mountInApp(SocialPage)
-    await flushPromises()
+describe('auth route middleware', () => {
+  const run = () => (authMiddleware as unknown as () => unknown)()
+
+  it('sends anonymous visitors to the login page', () => {
+    useUserSession().session.value = null
+    run()
 
     expect(navigateToMock).toHaveBeenCalledWith('/login')
   })
 
+  it('lets logged-in users through', () => {
+    useUserSession().session.value = { user: { id: '1', name: 'alice' } }
+    run()
+
+    expect(navigateToMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('Social page', () => {
   it('offers all four tabs', async () => {
     const wrapper = await mountInApp(SocialPage)
     await flushPromises()
