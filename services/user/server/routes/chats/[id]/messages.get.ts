@@ -19,11 +19,11 @@ export default defineEventHandler(async (event) => {
   }
   // Validate the inputs
   const conversationId = getRouterParam(event, 'id')
-  if (!/^\d+$/.test(conversationId)) {
+  if (!conversationId || !/^\d{1,18}$/.test(conversationId)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid conversation ID' })
   }
   const before = getQuery(event).before || null
-  if (before !== null && (typeof before !== 'string' || !/^\d+$/.test(before))) {
+  if (before !== null && (typeof before !== 'string' || !/^\d{1,18}$/.test(before))) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid before ID' })
   }
   // A missing or empty ?limit= uses the default

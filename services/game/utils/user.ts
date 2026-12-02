@@ -1,12 +1,10 @@
-import { getRequestHeader, type H3Event } from "h3";
+import type { H3Event } from "h3";
 import { HTTPError } from "nitro";
-import z from "zod";
 
-const UserId = z.coerce.number().int().min(1);
-
+// The id of the calling user. It is set by server/middleware/auth.ts from the verified service token.
 export function getUserId(event: H3Event): number {
-	const parsed = UserId.safeParse(getRequestHeader(event, "user-id"));
-	if (!parsed.success)
+	const userId = event.context.userId;
+	if (!Number.isSafeInteger(userId) || userId < 1)
 		throw new HTTPError({ status: 401, statusMessage: "unauthorized" });
-	return parsed.data;
+	return userId;
 }

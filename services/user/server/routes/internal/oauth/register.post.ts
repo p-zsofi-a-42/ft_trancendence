@@ -4,6 +4,10 @@ import { and, eq, sql } from 'drizzle-orm'
 // Creates a passwordless user and links the provider identity to it in one transaction.
 // Returns 409 if the provider identity is already linked (e.g. two simultaneous first logins).
 export default defineEventHandler(async (event) => {
+  if (!(await hasServiceToken(event))) {
+    setResponseStatus(event, 401)
+    return { message: 'Unauthorized' }
+  }
   // Read and validate the request body for OAuth registration
   const { provider, providerUserId, accessTokenEnc, refreshTokenEnc, accessTokenExpiresAt, login, email } = await readJsonBody(event)
   const expiresAt = typeof accessTokenExpiresAt === 'string' ? new Date(accessTokenExpiresAt) : null

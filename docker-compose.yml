@@ -38,7 +38,7 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@user-db:5432/${POSTGRES_DB}
       TOKEN_SECRET: ${TOKEN_SECRET}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       AVATAR_DIR: /data/avatars
     # No ports: only the web service can reach it, on the Compose network.
     volumes:
@@ -58,7 +58,7 @@ services:
       NUXT_GAME_SERVICE_URL: http://game:8000
       NUXT_TOKEN_SECRET: ${TOKEN_SECRET}
       NUXT_SESSION_PASSWORD: ${NUXT_SESSION_PASSWORD}
-      NUXT_REDIS_URL: redis://redis:6379
+      NUXT_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       NUXT_OAUTH_GITHUB_CLIENT_ID: ${NUXT_OAUTH_GITHUB_CLIENT_ID}
       NUXT_OAUTH_GITHUB_CLIENT_SECRET: ${NUXT_OAUTH_GITHUB_CLIENT_SECRET}
       NUXT_OAUTH_REDIRECT_URI: ${NUXT_OAUTH_REDIRECT_URI}
@@ -81,7 +81,7 @@ services:
       NUXT_USER_SERVICE_URL: http://user:4000
       NUXT_TOKEN_SECRET: ${TOKEN_SECRET}
       NUXT_SESSION_PASSWORD: ${NUXT_SESSION_PASSWORD}
-      NUXT_REDIS_URL: redis://redis:6379
+      NUXT_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
     depends_on:
       user:
         condition: service_started
@@ -93,13 +93,83 @@ services:
     profiles:
       - test
 
-  # Redis service for pub/sub and caching
-  redis:
+  # Throwaway stack for the user service integration tests (`make test-user-service`).
+  # It has its own database and Redis, so the real data is never touched.
+  user-test-db:
+    build:
+      context: ./db
+      dockerfile: user/Dockerfile
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d test -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+    profiles:
+      - user-test
+
+  user-test-redis:
     image: redis:7-alpine
     tmpfs:
       - /data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+    profiles:
+      - user-test
+
+  user-test:
+    build: ./services/user
+    environment:
+      DATABASE_URL: postgres://test:test@user-test-db:5432/test
+      TOKEN_SECRET: user-service-test-secret-0123456789abcdef
+      REDIS_URL: redis://user-test-redis:6379
+      AVATAR_DIR: /tmp/avatars
+    healthcheck:
+      # Any HTTP answer, even 401, means the service is up
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/users/me').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 2s
+      retries: 30
+    depends_on:
+      user-test-db:
+        condition: service_healthy
+      user-test-redis:
+        condition: service_healthy
+    profiles:
+      - user-test
+
+  user-tester:
+    build:
+      context: ./services/user
+      target: dev
+    command: ["npm", "test"]
+    environment:
+      USER_SERVICE_URL: http://user-test:4000
+      DATABASE_URL: postgres://test:test@user-test-db:5432/test
+      TOKEN_SECRET: user-service-test-secret-0123456789abcdef
+      REDIS_URL: redis://user-test-redis:6379
+    depends_on:
+      user-test:
+        condition: service_healthy
+    profiles:
+      - user-test
+
+  # Redis service for pub/sub and caching. Password protected, so another container on the
+  # Compose network cannot read or publish messages without the secret from .env.
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
       interval: 5s
       retries: 5
 
@@ -108,7 +178,7 @@ services:
     image: game
     environment:
       DATABASE_URL: postgres://${GAME_DB_USER}:${GAME_DB_PASSWORD}@game-db:5432/${GAME_DB_NAME}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       TOKEN_SECRET: ${TOKEN_SECRET}
     # No ports: only the web service can reach it, on the Compose network.
     depends_on:
@@ -123,10 +193,11 @@ services:
     image: game_dev
     environment:
       DATABASE_URL: postgresql://${GAME_DB_USER}:${GAME_DB_PASSWORD}@game-db:5432/${GAME_DB_NAME}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       TOKEN_SECRET: ${TOKEN_SECRET}
+    # Dev only, and bound to localhost: the game service is reached through the web service otherwise.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./services/game:/app
       - game_node_modules:/app/node_modules
@@ -148,7 +219,7 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@user-db:5432/${POSTGRES_DB}
       TOKEN_SECRET: ${TOKEN_SECRET}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       AVATAR_DIR: /data/avatars
     volumes:
       - ./services/user:/app
@@ -176,7 +247,7 @@ services:
       NUXT_GAME_SERVICE_URL: http://game-dev:8000
       NUXT_TOKEN_SECRET: ${TOKEN_SECRET}
       NUXT_SESSION_PASSWORD: ${NUXT_SESSION_PASSWORD}
-      NUXT_REDIS_URL: redis://redis:6379
+      NUXT_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       NUXT_OAUTH_GITHUB_CLIENT_ID: ${NUXT_OAUTH_GITHUB_CLIENT_ID}
       NUXT_OAUTH_GITHUB_CLIENT_SECRET: ${NUXT_OAUTH_GITHUB_CLIENT_SECRET}
       NUXT_OAUTH_REDIRECT_URI: ${NUXT_OAUTH_REDIRECT_URI}

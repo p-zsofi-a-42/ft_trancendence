@@ -4,6 +4,7 @@ import z, { iso } from "zod";
 import { and, eq, not } from "drizzle-orm";
 import { games, companies, rounds, roundResults, db } from "@utils/db";
 import { publish } from "@utils/redis";
+import { getUserId } from "@utils/user";
 
 const validParams = z.object({
   code: z.string().min(6).max(12),
@@ -32,11 +33,7 @@ const validInput = z.union([settingsInput, leaveInput]);
  */
 export default defineHandler(async (event) => {
   const routerParams = await getValidatedRouterParams(event, validParams);
-  const userId = z.coerce
-    .number()
-    .int()
-    .positive()
-    .parse(event.req.headers.get("user-id"));
+  const userId = getUserId(event);
   const body = await readValidatedBody(event, validInput.parse);
 
   if ("action" in body) {

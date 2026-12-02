@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const id = getRouterParam(event, 'id') ?? ''
-  if (!/^\d+$/.test(id)) {
+  if (!/^\d{1,15}$/.test(id)) {
     setResponseStatus(event, 400)
     return { message: 'Invalid user ID' }
   }

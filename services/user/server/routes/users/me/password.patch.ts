@@ -1,8 +1,5 @@
 import { eq } from 'drizzle-orm'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD_LENGTH = 8
-
 // Sets or changes the authenticated user's password. Changing an existing password needs the current one,
 // and a TOTP code too when 2FA is enabled. An account without an email must supply one (the DB requires
 // an email for any password account). Email is ignored when the account already has one.
@@ -14,9 +11,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const { currentPassword, newPassword, email, totpCode } = await readJsonBody(event)
-  if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH) {
+  if (!isValidPassword(newPassword)) {
     setResponseStatus(event, 400)
-    return { message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` }
+    return { message: `Password must be ${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} characters` }
   }
 
   const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
@@ -37,7 +34,7 @@ export default defineEventHandler(async (event) => {
   }
 
   if (user.totpEnabled) {
-    if (typeof totpCode !== 'string' || !totpCode || !user.totpSecret || !verifyTotpCode(user.totpSecret, totpCode)) {
+    if (typeof totpCode !== 'string' || !totpCode || !user.totpSecret || !(await checkTotpCode(event, user.id, user.totpSecret, totpCode))) {
       setResponseStatus(event, 400)
       return { message: 'Invalid TOTP code' }
     }
@@ -45,11 +42,12 @@ export default defineEventHandler(async (event) => {
 
   let nextEmail = user.email
   if (!user.email) {
-    if (typeof email !== 'string' || !EMAIL_PATTERN.test(email.trim())) {
+    const normalized = normalizeEmail(email)
+    if (normalized === null) {
       setResponseStatus(event, 400)
       return { message: 'A valid email is required to set a password' }
     }
-    nextEmail = email.trim().toLowerCase()
+    nextEmail = normalized
   }
 
   try {

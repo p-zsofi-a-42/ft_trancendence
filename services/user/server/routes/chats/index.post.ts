@@ -9,7 +9,7 @@ import { and, or, eq } from 'drizzle-orm'
 export default defineEventHandler(async (event) => {
   // Get ID's and validate them
   const { id } = await readJsonBody(event)
-  if (typeof id !== 'string' || !/^\d+$/.test(id)) {
+  if (typeof id !== 'string' || !/^\d{1,15}$/.test(id)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid user ID' })
   }
   const ownerId = await getServiceUserId(event)

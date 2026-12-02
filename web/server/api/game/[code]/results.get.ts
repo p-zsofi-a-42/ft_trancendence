@@ -6,6 +6,7 @@ import { User } from "#shared/types/auth";
  * API handler to fetch game results along with player information.
  */
 export default defineEventHandler(async (event: any): Promise<GameResults> => {
+	const { user } = await requireUserSession(event);
 	const gameCode = getRouterParam(event, "code");
 
 	if (!gameCode)
@@ -13,18 +14,19 @@ export default defineEventHandler(async (event: any): Promise<GameResults> => {
 	// Fetch game results from the game service
 	const results = await callGameService<GameResultsData>(
 		`/api/game/${gameCode}/results`,
-		{ method: "GET" }
+		{ method: "GET", userId: user.id }
 	);
 	// Fetch user information for the players in the game
-	const users = await callUserService<User[]>(
+	const users = await callUserService<Pick<User, "id" | "name">[]>(
 		"/users/players", {
 		method: "POST",
+		userId: user.id,
 		body: {
 			userIds: results.companies.map(c => c.userId)
 		}
 	});
 	// Map users by their ID for easy lookup
-	const usersMap = new Map(users.map((u: User) => [Number(u.id), u]));
+	const usersMap = new Map(users.map((u) => [Number(u.id), u]));
 	return {
 		...results,
 		companies: results.companies.map((company) => ({
