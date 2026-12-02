@@ -112,12 +112,12 @@ const blockUser = async (id: string) => {
 		    >
           Block
         </UButton>
-        <UButton
+        <!-- <UButton
           :disabled="messaging.has(user.id)"
           @click="messageFriend(user.id)"
         >
           Message
-        </UButton>
+        </UButton> -->
         <UButton @click="viewProfile(user.id)">
           View Profile
         </UButton>
