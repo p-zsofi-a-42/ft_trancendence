@@ -172,7 +172,7 @@ test:
 # The stack is removed afterwards, also when tests fail.
 USER_TEST_COMPOSE = docker compose -p transcendence-user-test --profile user-test
 test-user-service:
-	$(USER_TEST_COMPOSE) build user-test user-tester
+	$(USER_TEST_COMPOSE) build user-test-db user-test user-tester
 	@$(USER_TEST_COMPOSE) run --rm -T user-tester; status=$$?; \
 		$(USER_TEST_COMPOSE) down -v --remove-orphans; \
 		exit $$status
