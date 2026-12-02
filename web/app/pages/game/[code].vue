@@ -47,7 +47,7 @@
             <div
               class="h-14 min-w-0 p-3 border-3 border-r-0 border-primary rounded-bl-2xl bg-bg"
             >
-              {{ results.capital ?? 0 }} €
+              {{ results?.capital ?? 0 }} €
             </div>
 
             <div
@@ -99,7 +99,11 @@
               v-if="activeTab === 'overview'"
               :resize="overviewResize"
             />
-            <GameViewStatistics v-if="activeTab === 'statistics'" :user-id="user?.id" v-model="results" />
+            <GameViewStatistics
+              v-if="activeTab === 'statistics'"
+              :code="code"
+              :current-round="currentRound"
+            />
             <GameViewFinance v-if="activeTab === 'finance'" :user-id="user?.id" v-model="results" />
             <GameViewSales v-if="activeTab === 'sales'" :user-id="user?.id" v-model="results" />
             <GameViewDevelopment v-if="activeTab === 'development'" :user-id="user?.id" v-model="results" />
@@ -160,7 +164,9 @@ function syncOverviewGrid() {
 }
 
 const { user } = useUserSession();
-const game = await $fetch<Game>(`/api/game/${code}`, { method: "GET" });
+// Forwards the session cookie during SSR (a bare $fetch would not, causing a 401 on reload)
+const requestFetch = useRequestFetch();
+const game = await requestFetch<Game>(`/api/game/${code}`, { method: "GET" });
 const isGameOwner = String(game.creatorId) === user.value.id;
 
 // TODO: provisional redirect
@@ -168,7 +174,7 @@ try {
   console.log("User session:", JSON.stringify(user.value));
   console.log("Game data:", JSON.stringify(game));
   maxRounds.value = game.nRounds;
-  const companies = await $fetch<Company[]>(`/api/game/${code}/companies`, {
+  const companies = await requestFetch<Company[]>(`/api/game/${code}/companies`, {
     method: "GET",
   });
   if (game.status === "created") navigateTo(`/foyer/${game.idCode}`);
