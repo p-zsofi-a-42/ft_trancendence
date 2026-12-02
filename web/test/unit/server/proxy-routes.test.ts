@@ -20,6 +20,8 @@ const cases: ProxyCase[] = [
   { route: 'friends/accept.post.ts', input: { body: { id: '2' } }, path: '/friends/accept', body: { id: '2' } },
   { route: 'friends/decline.post.ts', input: { body: { id: '2' } }, path: '/friends/decline', body: { id: '2' } },
   { route: 'friends/remove.post.ts', input: { body: { id: '2' } }, path: '/friends/remove', body: { id: '2' } },
+  { route: 'social/activity.get.ts', path: '/social/activity', method: 'GET' },
+  { route: 'social/seen.post.ts', path: '/social/seen' },
   { route: 'blocks/index.get.ts', path: '/blocks', method: 'GET' },
   { route: 'blocks/block.post.ts', input: { body: { id: '2' } }, path: '/blocks/block', body: { id: '2' } },
   { route: 'blocks/unblock.post.ts', input: { body: { id: '2' } }, path: '/blocks/unblock', body: { id: '2' } },
