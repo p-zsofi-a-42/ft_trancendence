@@ -48,17 +48,23 @@ export default definePlugin(async (nitroApp) => {
 async function closeRound(round: Round): Promise<void> {
 	console.log(`scheduler: close round ${JSON.stringify(round)}`);
 	let game: Game = undefined;
+	let gameOver = false;
 
 	try {
 		await db.transaction(async (tx: any): Promise<void> => {
-			const results = await lockRound(tx, round);
+			let results = await lockRound(tx, round);
 			game = await getGame(tx, round);
-			if (game.nRounds > round.index + 1)  // the game is not done yet
-				await setUpNextRound(tx, round, game, results);
+			if (game.nRounds > round.index + 1) {  // the game is not done yet
+				results = await setUpNextRound(tx, round, game, results);
+				gameOver = await checkGameOver(tx, game, results);
+			}
 			else console.log(`scheduler: game ${game.idCode} has ended`);
 		});
-		// TODO: inform the clients that the round has ended
-		await publish(`game:session:${game.idCode}`, { type: "round_finished", round: round });
+		// inform the clients about the change of state (game over or round finished)
+		if (gameOver)
+			await publish(`game:session:${game.idCode}`, { type: "game_over" });
+		else
+			await publish(`game:session:${game.idCode}`, { type: "round_finished", round: round });
 	} catch (error: any) {
 		console.error(`scheduler error: ${error.message}`);
 		return;
@@ -101,7 +107,7 @@ async function getGame(tx: any, round: Round): Promise<Game> {
 /*
  * Create a new round and a new round results entry for each player (initialized with the values of the last round)
  */
-async function setUpNextRound(tx: any, round: Round, game: Game, results: RoundResult[]): Promise<void> {
+async function setUpNextRound(tx: any, round: Round, game: Game, results: RoundResult[]): Promise<RoundResult[]> {
 	const [nextRound] = await tx.insert(rounds)
 		.values({
 			gameId: round.gameId,
@@ -119,5 +125,22 @@ async function setUpNextRound(tx: any, round: Round, game: Game, results: RoundR
 		...rest,
 		roundId: nextRound.id,
 	}, results)));
-	await tx.insert(roundResults).values(nextRoundResults);
+	return (await tx.insert(roundResults).values(nextRoundResults).returning());
+}
+
+/*
+ * If a company goes bankrupt, the game is over
+ */
+async function checkGameOver(tx: any, game: Game, results: RoundResult[]): Promise<boolean> {
+	const bankruptCompanies = results.filter((r) => r.capital <= 0);
+
+	if (bankruptCompanies.length > 0) {
+		await tx.update(games)
+			.set({ status: "done" })
+			.where(eq(games.id, game.id));
+		game.status = "done";
+		console.log(`scheduler: game ${game.idCode} has ended because a company went bankrupt`);
+		return (true);
+	}
+	return (false);
 }
