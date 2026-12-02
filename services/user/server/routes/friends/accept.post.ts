@@ -39,6 +39,7 @@ export default defineEventHandler(async (event) => {
   if (!res) {
     throw createError({ statusCode: 404, statusMessage: 'No pending request from this user' })
   }
+  await db.insert(socialEvents).values({ userId: friendId, kind: 'accepted' })
   // Notify both users about the change in their friends list
   await publishFriendsChanged(userId, friendId)
   return { id, friendship: 'friends' }
