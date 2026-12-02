@@ -8,7 +8,7 @@
 	clean-cache \
 	reset-all-data init-db  \
 	flush-redis \
-	test test-auth-restart \
+	test test-auth-restart test-user-service \
 	help
 
 # ---------HELP-------------
@@ -36,6 +36,7 @@ help:
 	@printf '\033[1;36mTesting\033[0m\n'
 	@printf '  \033[2;37m%-24s\033[0m %s\n' \
 		"test"              "Run automated tests" \
+		"test-user-service" "Run user service integration tests on a throwaway stack" \
 		"test-auth-restart" "Test authentication across container restarts"
 
 	@printf '\n\033[1;36mRebuilds\033[0m\n'
@@ -167,6 +168,15 @@ init-db:
 test:
 	docker compose --profile test run --rm -T web-tester
 
+# Runs against its own database and Redis in a separate Compose project, so it is safe next to a running stack.
+# The stack is removed afterwards, also when tests fail.
+USER_TEST_COMPOSE = docker compose -p transcendence-user-test --profile user-test
+test-user-service:
+	$(USER_TEST_COMPOSE) build user-test user-tester
+	@$(USER_TEST_COMPOSE) run --rm -T user-tester; status=$$?; \
+		$(USER_TEST_COMPOSE) down -v --remove-orphans; \
+		exit $$status
+
 # Requires TEST_AUTH_USERNAME and TEST_AUTH_PASSWORD for an existing test user.
 # This target intentionally stops and starts the development Compose stack.
 test-auth-restart:
@@ -174,4 +184,4 @@ test-auth-restart:
 
 # Just in case runtime has issues with cached data
 flush-redis:
-	docker compose exec -T redis redis-cli FLUSHDB
+	docker compose exec -T redis sh -c 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli FLUSHDB'

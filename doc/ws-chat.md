@@ -57,6 +57,7 @@
 
 1. **Open connection** (on mount/ on naviagting t a new conversation): the page calls `POST /api/chats/:id/ws-ticket` ([ws-ticket.post.ts](/web/server/api/chats/[id]/ws-ticket.post.ts)). 
 This uses the existing cookie session (`requireUserSession`) to mint a tiny, **15-second-lived-JWT**("ticket") via [signWsTicket](/web/server/utils/wsTicket.ts#L7) - scoped to `'chat'` and this one `conversationId`.
+Before signing, the route checks that the user is a member of the conversation (it asks the user service for the newest message, which answers `404` to anyone else), and it only accepts numeric ids. The websocket route trusts the ticket, so this check is what keeps strangers out of live chats.
 
 2. Browser opens `wss://.../ws/chat?ticket=<jwt>` ([[id].vue](/web/app/pages/chats/[id].vue#L95)). WebSockets can't send custom headers/cookies cross-context easily, so the ticket-in-URL is the auth mechanism intead of the session cookie.
 

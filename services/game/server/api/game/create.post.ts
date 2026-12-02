@@ -1,9 +1,10 @@
-import { defineHandler, getRequestHeader, readValidatedBody } from "h3";
+import { defineHandler, readValidatedBody } from "h3";
 import { HTTPError } from "nitro";
 import z from "zod";
 import { db, games } from "@utils/db";
 import type { Game } from "@utils/db"
 import { genCode } from "@utils/genGameCode";
+import { getUserId } from "@utils/user";
 
 const validInput = z.strictObject({
 	nPlayers: z.number().int().min(3).max(5),
@@ -20,7 +21,7 @@ export default defineHandler(async (event) => {
 	let newGame = undefined;
 
 	try {
-		const userId = z.coerce.bigint().min(1).parse(getRequestHeader(event, "user-id"));
+		const userId = BigInt(getUserId(event));
 		newGame = await insertGame({ ...body, creatorId: userId });
 		console.log(`created game(${newGame.id}): ${JSON.stringify(newGame)}`);
 		return newGame;

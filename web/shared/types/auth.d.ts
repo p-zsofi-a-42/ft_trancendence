@@ -10,5 +10,7 @@ declare module '#auth-utils' {
   // never sent to the client.
   interface SecureSessionData {
     pendingTotpUserId?: string
+    // Epoch ms when the password step succeeded; the pending state expires shortly after
+    pendingTotpAt?: number
   }
 }

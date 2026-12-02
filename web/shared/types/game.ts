@@ -31,7 +31,7 @@ export const COMPANY_COLOR_HEX = {
 export type CompanyColor = keyof typeof COMPANY_COLOR_HEX;
 
 export type Player = Company & {
-  user: User;
+  user: Pick<User, "id" | "name">;
 };
 
 export type Game = {

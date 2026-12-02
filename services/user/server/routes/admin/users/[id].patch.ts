@@ -1,8 +1,6 @@
 import { updateUserById, parseUserId } from '../../../utils/delete';
 import { readJsonBody } from '../../../utils/body';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USERNAME_PATTERN = /^[a-zA-Z0-9-]+$/;
+import { normalizeEmail, normalizeName } from '../../../utils/validation';
 
 // admin requests to update a user by ID
 export default defineEventHandler(async (event) => {
@@ -14,11 +12,8 @@ export default defineEventHandler(async (event) => {
   const data: { name?: string; email?: string | null; role?: 'user' | 'admin' } = {};
 
   if (body.name !== undefined) {
-    if (typeof body.name !== 'string' || !USERNAME_PATTERN.test(body.name)) {
-      throw createError({ statusCode: 400, statusMessage: 'Invalid name' });
-    }
-    const name = body.name.toLowerCase();
-    if (name.length < 4 || name.length > 64) {
+    const name = normalizeName(body.name);
+    if (name === null) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid name' });
     }
     data.name = name;
@@ -27,10 +22,12 @@ export default defineEventHandler(async (event) => {
   if (body.email !== undefined) {
     if (body.email === null || body.email === '') {
       data.email = null;
-    } else if (typeof body.email === 'string' && body.email.length <= 255 && EMAIL_PATTERN.test(body.email)) {
-      data.email = body.email.trim();
     } else {
-      throw createError({ statusCode: 400, statusMessage: 'Invalid email' });
+      const email = normalizeEmail(body.email);
+      if (email === null) {
+        throw createError({ statusCode: 400, statusMessage: 'Invalid email' });
+      }
+      data.email = email;
     }
   }
 

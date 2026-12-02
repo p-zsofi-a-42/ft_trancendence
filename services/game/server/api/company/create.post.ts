@@ -2,6 +2,7 @@ import { defineHandler, readValidatedBody } from "h3";
 import z from "zod";
 import { and, eq } from "drizzle-orm";
 import { publish } from "@utils/redis";
+import { getUserId } from "@utils/user";
 import { db, games, companies } from "@utils/db";
 import { HTTPError } from "nitro";
 
@@ -14,11 +15,7 @@ const validInput = z.strictObject({
  * Create a new company for a game, identified by its code
  */
 export default defineHandler(async (event) => {
-  const userId = z.coerce
-    .number()
-    .int()
-    .positive()
-    .parse(event.req.headers.get("user-id"));
+  const userId = getUserId(event);
   const body = await readValidatedBody(event, validInput.parse);
   let row;
 

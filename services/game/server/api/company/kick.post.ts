@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import z from "zod";
 import { db, games, companies } from "@utils/db";
 import { publish } from "@utils/redis";
+import { getUserId } from "@utils/user";
 
 const validInput = z.strictObject({
   gameCode: z.string().min(6).max(12),
@@ -11,11 +12,7 @@ const validInput = z.strictObject({
 });
 
 export default defineHandler(async (event) => {
-  const requesterId = z.coerce
-    .number()
-    .int()
-    .positive()
-    .parse(event.req.headers.get("user-id"));
+  const requesterId = getUserId(event);
   const body = await readValidatedBody(event, validInput.parse);
 
   let kickedUserId: number;

@@ -12,13 +12,13 @@ export default defineEventHandler(async (event) => {
     user: { id: string; name: string; email: string }
     totpRequired: boolean
     role: string
-  }>('/internal/login', { body })
+  }>('/internal/login', { body, clientIp: getRequestIP(event) })
 
   if (totpRequired) {
     // `secure` is server-only (nuxt-auth-utils encrypts it, never sends it to the browser).
     // No top-level `user` is set, so requireUserSession/loggedIn still treats 
     // this as unauthenticated.
-    await setUserSession(event, { secure: { pendingTotpUserId: user.id } })
+    await startPendingTotp(event, user.id)
     return { message: 'TOTP verification required', totpRequired: true }
   }
 

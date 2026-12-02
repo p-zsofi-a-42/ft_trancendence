@@ -1,8 +1,9 @@
+import type { H3Event } from 'h3';
 import { db } from './db';
 import { eq } from 'drizzle-orm';
 import { users } from './schema';
 import { passwordHasher } from './password';
-import { verifyTotpCode } from './totp';
+import { checkTotpCode } from './totp';
 import { removeAvatarFile } from './avatar';
 
 // Explicit column list so credential fields (password_hash, totp_secret) never leave the service
@@ -61,7 +62,7 @@ export async function deleteUserById(userId: number, actorId: number) {
 
 // Self-service deletion. Confirms the password (and a TOTP code when 2FA is on). Accounts without a password
 // cannot confirm, so they must set one first. The last administrator cannot delete their own account.
-export async function deleteOwnAccount(userId: number, password: unknown, totpCode: unknown) {
+export async function deleteOwnAccount(event: H3Event, userId: number, password: unknown, totpCode: unknown) {
   const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   if (!user) {
     throw createError({ statusCode: 404, statusMessage: 'User not found' });
@@ -76,7 +77,7 @@ export async function deleteOwnAccount(userId: number, password: unknown, totpCo
     throw createError({ statusCode: 400, statusMessage: 'Password is incorrect' });
   }
   if (user.totpEnabled) {
-    if (typeof totpCode !== 'string' || !totpCode || !user.totpSecret || !verifyTotpCode(user.totpSecret, totpCode)) {
+    if (typeof totpCode !== 'string' || !totpCode || !user.totpSecret || !(await checkTotpCode(event, user.id, user.totpSecret, totpCode))) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid TOTP code' });
     }
   }
@@ -115,9 +116,16 @@ export async function updateUserById(
       return updatedUser;
     });
   } catch (err: any) {
-    // Postgres unique_violation on users.name; drizzle wraps the driver error in `cause`
-    if ((err.cause?.code ?? err.code) === '23505') {
-      throw createError({ statusCode: 409, statusMessage: 'Username already taken' });
+    // Postgres unique_violation; drizzle wraps the driver error in `cause`
+    const code = err.cause?.code ?? err.code;
+    const constraint = err.cause?.constraint ?? err.constraint;
+    if (code === '23505') {
+      const message = String(constraint).startsWith('users_email') ? 'Email already taken' : 'Username already taken';
+      throw createError({ statusCode: 409, statusMessage: message });
+    }
+    // check_violation: a password account cannot lose its email
+    if (code === '23514') {
+      throw createError({ statusCode: 400, statusMessage: 'An account with a password needs an email' });
     }
     throw err;
   }

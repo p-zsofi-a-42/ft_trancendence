@@ -1,9 +1,8 @@
 import { eq } from 'drizzle-orm'
+import {normalizeEmail, normalizeName} from '../../utils/validation'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const USERNAME_PATTERN = /^[a-zA-Z0-9-]+$/
-
-// Updates the authenticated user's name and/or email. Omitted fields stay unchanged; an empty email clears it.
+// Updates the authenticated user's name and/or email. Omitted fields stay unchanged; an empty email clears it
+// (rejected for accounts with a password, which need an email to log in).
 export default defineEventHandler(async (event) => {
   const userId = await getServiceUserId(event)
   if (userId === null) {
@@ -15,22 +14,26 @@ export default defineEventHandler(async (event) => {
   const updates: { name?: string; email?: string | null } = {}
 
   if (name !== undefined) {
-    if (typeof name !== 'string' || name.length < 4 || !USERNAME_PATTERN.test(name)) {
+    // Lowercased like registration, so uniqueness is case-insensitive
+    const normalized = normalizeName(name)
+    if (normalized === null) {
       setResponseStatus(event, 400)
       return { message: 'Invalid name' }
     }
-    // Lowercased like registration, so uniqueness is case-insensitive
-    updates.name = name.toLowerCase()
+    updates.name = normalized
   }
 
   if (email !== undefined) {
     if (email === null || email === '') {
       updates.email = null
-    } else if (typeof email !== 'string' || !EMAIL_PATTERN.test(email.trim())) {
-      setResponseStatus(event, 400)
-      return { message: 'Invalid email' }
     } else {
-      updates.email = email.trim()
+      const normalized = normalizeEmail(email)
+      if (normalized === null) {
+        setResponseStatus(event, 400)
+        return { message: 'Invalid email' }
+      }
+      // Lowercased like registration and login, so the email can be used to log in
+      updates.email = normalized
     }
   }
 
@@ -51,18 +54,16 @@ export default defineEventHandler(async (event) => {
     }
     return { ...updated, id: String(updated.id) }
   } catch (err: any) {
-    // The unique index on users.name rejects a name taken by another user (also covers concurrent renames)
     const code = err.code ?? err.cause?.code
+    const constraint = err.constraint ?? err.cause?.constraint
+    // The unique indexes reject a name or email taken by another user (also covers concurrent changes)
     if (code === '23505') {
-      const constraint = err.constraint ?? err.cause?.constraint
-      if (constraint === 'users_name_key') {
-        setResponseStatus(event, 409)
-        return { message: 'Username already taken' }
-      }
-      if (constraint === 'users_email_key') {
-        setResponseStatus(event, 409)
-        return { message: 'Email already taken' }
-      }
+      setResponseStatus(event, 409)
+      return { message: String(constraint).startsWith('users_email') ? 'Email already taken' : 'Username already taken' }
+    }
+    if (code === '23514') {
+      setResponseStatus(event, 400)
+      return { message: 'An account with a password needs an email' }
     }
     throw err
   }

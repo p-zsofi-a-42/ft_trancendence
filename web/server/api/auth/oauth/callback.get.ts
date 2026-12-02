@@ -117,7 +117,7 @@ export default defineEventHandler(async (event) => {
 
   // Same as login.post.ts: no full session yet, only the pending marker that verify/recovery consume
   if (totpRequired) {
-    await setUserSession(event, { secure: { pendingTotpUserId: user.id } });
+    await startPendingTotp(event, user.id);
     return sendRedirect(event, "/login?totp=required", 302);
   }
 
