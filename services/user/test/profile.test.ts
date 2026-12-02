@@ -500,3 +500,50 @@ describe('avatars', () => {
     expect((await api('/users/999/avatar', { as: user.id })).status).toBe(404)
   })
 })
+
+describe('GET /users/:id', () => {
+  it('shows a friend the public profile only', async () => {
+    const { a, b } = await createFriends()
+    const res = await api(`/users/${b.id}`, { as: a.id })
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ id: String(b.id), name: b.name })
+  })
+
+  it('shows users their own profile', async () => {
+    const user = await createUser({ name: 'alice' })
+
+    expect((await api(`/users/${user.id}`, { as: user.id })).body).toEqual({ id: String(user.id), name: 'alice' })
+  })
+
+  it('answers 404 for a user that is not a friend, with a pending request, or does not exist', async () => {
+    const alice = await createUser()
+    const bob = await createUser()
+    const carol = await createUser()
+    await api('/friends/add', { as: alice.id, body: { id: String(carol.id) } })
+
+    expect((await api(`/users/${bob.id}`, { as: alice.id })).status).toBe(404)
+    expect((await api(`/users/${carol.id}`, { as: alice.id })).status).toBe(404)
+    expect((await api('/users/999', { as: alice.id })).status).toBe(404)
+  })
+
+  it('answers 404 when either side has blocked the other', async () => {
+    const { a, b } = await createFriends()
+    await pool.query('INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2)', [b.id, a.id])
+
+    expect((await api(`/users/${b.id}`, { as: a.id })).status).toBe(404)
+    expect((await api(`/users/${a.id}`, { as: b.id })).status).toBe(404)
+  })
+
+  it('needs a token', async () => {
+    const user = await createUser()
+
+    expect((await api(`/users/${user.id}`)).status).toBe(401)
+  })
+
+  it.each([['abc'], ['1.5'], ['-1']])('rejects the user id %s', async (id) => {
+    const user = await createUser()
+
+    expect((await api(`/users/${id}`, { as: user.id })).status).toBe(400)
+  })
+})

@@ -86,6 +86,13 @@ describe('Conversation', () => {
     expect(wrapper.findComponent(Conversation).emitted('close')).toHaveLength(1)
   })
 
+  it('opens the profile of the friend from the info button', async () => {
+    const wrapper = await mountConversation()
+    wrapper.element.querySelector<HTMLButtonElement>('button[aria-label="View profile"]')!.click()
+
+    expect(navigateToMock).toHaveBeenCalledWith('/profile/2')
+  })
+
   describe('loading', () => {
     it.each([
       [403, 'You cannot message this user.'],

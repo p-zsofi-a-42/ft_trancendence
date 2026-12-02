@@ -39,6 +39,7 @@ const cases: ProxyCase[] = [
     body: { last_message_id: '9' },
   },
   { route: 'auth/profile.get.ts', path: '/users/me', method: 'GET' },
+  { route: 'users/[id]/index.get.ts', input: { params: { id: '5' } }, path: '/users/5', method: 'GET' },
   { route: 'auth/search.post.ts', input: { body: { query: 'bo' } }, path: '/users/search', body: { query: 'bo' } },
   { route: 'auth/oauth/accounts.get.ts', path: '/internal/oauth/accounts', method: 'GET' },
   {
