@@ -54,8 +54,15 @@ export default defineEventHandler(async (event) => {
     // The unique index on users.name rejects a name taken by another user (also covers concurrent renames)
     const code = err.code ?? err.cause?.code
     if (code === '23505') {
-      setResponseStatus(event, 409)
-      return { message: 'Username already taken' }
+      const constraint = err.constraint ?? err.cause?.constraint
+      if (constraint === 'users_name_key') {
+        setResponseStatus(event, 409)
+        return { message: 'Username already taken' }
+      }
+      if (constraint === 'users_email_key') {
+        setResponseStatus(event, 409)
+        return { message: 'Email already taken' }
+      }
     }
     throw err
   }
