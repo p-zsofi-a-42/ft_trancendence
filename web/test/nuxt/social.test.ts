@@ -32,9 +32,9 @@ const blocksGet = mockEndpoint('/api/blocks', 'GET', [])
 const blockPost = mockEndpoint('/api/blocks/block', 'POST')
 const unblockPost = mockEndpoint('/api/blocks/unblock', 'POST')
 const searchPost = mockEndpoint('/api/auth/search', 'POST', [])
-const chatsPost = mockEndpoint('/api/chats', 'POST', { id: 11 })
 const profileGet = mockEndpoint('/api/auth/profile', 'GET', { id: '1', name: 'alice' })
-const endpoints = [friendsGet, addPost, acceptPost, declinePost, removePost, blocksGet, blockPost, unblockPost, searchPost, chatsPost, profileGet]
+const seenPost = mockEndpoint('/api/social/seen', 'POST', { unseen: 0 })
+const endpoints = [friendsGet, addPost, acceptPost, declinePost, removePost, blocksGet, blockPost, unblockPost, searchPost, profileGet, seenPost]
 
 const toasted = (match: Record<string, string>) =>
   vi.waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining(match)))
@@ -113,21 +113,11 @@ describe('Friend list', () => {
     await toasted({ title: 'Block failed', description: 'An unexpected error occurred' })
   })
 
-  it('opens the conversation with a friend', async () => {
+  it('opens the profile of a friend', async () => {
     const wrapper = await mountFriends()
-    await clickRowButton(wrapper.element, 'bob', 'Message')
+    await clickRowButton(wrapper.element, 'bob', 'View Profile')
 
-    await vi.waitFor(() => expect(navigateToMock).toHaveBeenCalledWith('/chats/11'))
-    expect(chatsPost.calls.map(c => c.body)).toEqual([{ id: '2' }])
-  })
-
-  it('reports an error and stays on the page when the conversation cannot be opened', async () => {
-    chatsPost.fail(404, 'Not found')
-    const wrapper = await mountFriends()
-    await clickRowButton(wrapper.element, 'bob', 'Message')
-
-    await toasted({ title: 'Chat failed', description: 'No chat with this user' })
-    expect(navigateToMock).not.toHaveBeenCalled()
+    expect(navigateToMock).toHaveBeenCalledWith('/profile/2')
   })
 })
 
@@ -324,6 +314,39 @@ describe('Social page', () => {
     for (const label of ['Friends', 'Requests', 'Blocked', 'Add a Friend']) {
       expect(wrapper.text()).toContain(label)
     }
+  })
+
+  describe('social activity', () => {
+    const activity = () => useNuxtData<{ unseen: number }>('social-activity').data
+
+    it('marks the activity as seen when opened and clears the unseen count', async () => {
+      activity().value = { unseen: 3 }
+      await mountInApp(SocialPage)
+
+      await vi.waitFor(() => expect(seenPost.calls).toHaveLength(1))
+      await vi.waitFor(() => expect(activity().value).toEqual({ unseen: 0 }))
+    })
+
+    it('marks activity that arrives while the page is open as seen right away', async () => {
+      await mountInApp(SocialPage)
+      await vi.waitFor(() => expect(seenPost.calls).toHaveLength(1))
+      await flushPromises()
+
+      activity().value = { unseen: 1 }
+
+      await vi.waitFor(() => expect(seenPost.calls).toHaveLength(2))
+    })
+
+    it('does not ask again while nothing is unseen', async () => {
+      await mountInApp(SocialPage)
+      await vi.waitFor(() => expect(seenPost.calls).toHaveLength(1))
+      await flushPromises()
+
+      activity().value = { unseen: 0 }
+      await flushPromises()
+
+      expect(seenPost.calls).toHaveLength(1)
+    })
   })
 
   it('badges the requests tab with the number of incoming requests', async () => {
