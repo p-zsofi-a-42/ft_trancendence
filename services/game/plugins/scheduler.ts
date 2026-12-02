@@ -1,10 +1,11 @@
 import { definePlugin } from "nitro";
 import { db, games, rounds, roundResults } from "@utils/db";
-import type { Game, Round, RoundResult } from "@utils/db";
-import { lte, sql, and, eq } from "drizzle-orm";
+import type { Game, Round, RoundResult } from "@utils/types";
 import { publish } from "@utils/redis";
+import { calcEffects } from "@core/causeAndEffect";
+import { lte, sql, and, eq } from "drizzle-orm";
 
-type resultValues = Omit<RoundResult, "id" | "roundId" | "locked" | "lockedAt">;
+type ResultValues = Omit<RoundResult, "id" | "roundId" | "locked" | "lockedAt">;
 
 // INFO: watch -n1 docker logs -n40 game_dev
 export default definePlugin(async (nitroApp) => {
@@ -108,11 +109,15 @@ async function setUpNextRound(tx: any, round: Round, game: Game, results: RoundR
 			endsAt: sql`now() + ${game.minutesPerRound} * interval '1 minute'`
 		})
 		.returning();
-	const roundResultsCopy = results.map(({ id, roundId, locked, lockedAt, ...rest }: resultValues): resultValues => ({
+	// const nextRoundResults = results.map(({ id, roundId, locked, lockedAt, ...rest }) => ({
+	// 	...rest,
+	// 	roundId: nextRound.id,
+	// }));
+
+	// TODO: call calcResults here
+	const nextRoundResults = results.map(({ id, roundId, locked, lockedAt, ...rest }: ResultValues): ResultValues => (calcEffects({
 		...rest,
 		roundId: nextRound.id,
-	}));
-	// TODO: call calcResults here
-	// const nextRoundResults = calcResults(game, round, roundResultsCopy);
-	await tx.insert(roundResults).values(roundResultsCopy);
+	}, results)));
+	await tx.insert(roundResults).values(nextRoundResults);
 }

@@ -181,6 +181,10 @@ async function connectWebSocket() {
     if (payloadEvent.type === "company_updated") {
       replaceCompany(payloadEvent.company as Company);
     }
+
+    if (payloadEvent.type === "started") {
+			navigateTo(`/game/${gameCode}`);
+    }
   };
 
   // Handle WebSocket close event

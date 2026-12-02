@@ -2,7 +2,7 @@ import { defineHandler, readValidatedBody } from "h3";
 import { HTTPError } from "nitro";
 import z from "zod";
 import { db, games } from "@utils/db";
-import type { Game } from "@utils/db"
+import type { Game } from "@utils/types"
 import { genCode } from "@utils/genGameCode";
 import { getUserId } from "@utils/user";
 
