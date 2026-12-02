@@ -2,6 +2,7 @@ import { updateUserById, parseUserId } from '../../../utils/delete';
 import { readJsonBody } from '../../../utils/body';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_PATTERN = /^[a-zA-Z0-9-]+$/;
 
 // admin requests to update a user by ID
 export default defineEventHandler(async (event) => {
@@ -13,11 +14,11 @@ export default defineEventHandler(async (event) => {
   const data: { name?: string; email?: string | null; role?: 'user' | 'admin' } = {};
 
   if (body.name !== undefined) {
-    if (typeof body.name !== 'string' || body.name.includes('@')) {
+    if (typeof body.name !== 'string' || !USERNAME_PATTERN.test(body.name)) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid name' });
     }
-    const name = body.name.trim().toLowerCase();
-    if (name.length < 1 || name.length > 64) {
+    const name = body.name.toLowerCase();
+    if (name.length < 4 || name.length > 64) {
       throw createError({ statusCode: 400, statusMessage: 'Invalid name' });
     }
     data.name = name;

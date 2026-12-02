@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const USERNAME_PATTERN = /^[a-zA-Z0-9-]+$/
 
 // Updates the authenticated user's name and/or email. Omitted fields stay unchanged; an empty email clears it.
 export default defineEventHandler(async (event) => {
@@ -14,12 +15,12 @@ export default defineEventHandler(async (event) => {
   const updates: { name?: string; email?: string | null } = {}
 
   if (name !== undefined) {
-    if (typeof name !== 'string' || name.trim() === '' || name.includes('@')) {
+    if (typeof name !== 'string' || name.length < 4 || !USERNAME_PATTERN.test(name)) {
       setResponseStatus(event, 400)
       return { message: 'Invalid name' }
     }
     // Lowercased like registration, so uniqueness is case-insensitive
-    updates.name = name.trim().toLowerCase()
+    updates.name = name.toLowerCase()
   }
 
   if (email !== undefined) {

@@ -154,7 +154,14 @@ const editing = ref(false);
 const saving = ref(false);
 const form = reactive({ name: "", email: "" });
 const schema = z.object({
-  name: z.string().trim().min(4, "Name must be at least 4 characters"),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .min(4, "Name must be at least 4 characters")
+    .regex(
+      /^[a-zA-Z0-9-]+$/,
+      "Use only letters and, numbers, or hyphens",
+    ),
   email: z.string().trim().email("Invalid email").or(z.literal("")),
 });
 

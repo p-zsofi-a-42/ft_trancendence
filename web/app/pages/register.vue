@@ -48,7 +48,14 @@ const providers = [
 
 const schema = z
   .object({
-    name: z.string().trim().min(4, "Name is required"),
+    name: z
+      .string()
+      .min(1, "Name is required")
+      .min(4, "Must be at least 4 characters")
+      .regex(
+        /^[a-zA-Z0-]+$/,
+        "Use only letters, numbers or hyphens",
+      ),
     email: z.string().trim().min(1, "Email is required").email("Invalid email"),
     password: z
       .string("Password is required")
