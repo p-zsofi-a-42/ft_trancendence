@@ -64,6 +64,7 @@ export default defineEventHandler(async (event) => {
     throw err
   }
 
+  await db.insert(socialEvents).values({ userId: friendId, kind: 'incoming' })
   await publishFriendsChanged(ownerId, friendId)
   return { id, friendship: 'outgoing' }
 })

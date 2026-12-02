@@ -37,3 +37,8 @@ export interface FriendshipResult {
   id: string;
   friendship: ActiveFriendshipStatus;
 }
+
+// Response of GET /social/activity and POST /social/seen: friend events not yet seen on the Social page.
+export interface SocialActivity {
+  unseen: number;
+}

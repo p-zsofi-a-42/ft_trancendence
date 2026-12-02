@@ -126,3 +126,13 @@ CREATE TABLE IF NOT EXISTS conversation_reads (
   last_read_message_id BIGINT REFERENCES messages(id) ON DELETE SET NULL,
   PRIMARY KEY (conversation_id, user_id)
 );
+
+-- Friend activity shown as an indicator on the Social page until the user opens it
+CREATE TABLE IF NOT EXISTS social_events (
+  id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('accepted', 'incoming')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  seen_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS social_events_unseen_idx ON social_events (user_id) WHERE seen_at IS NULL;
