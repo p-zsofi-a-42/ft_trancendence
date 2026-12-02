@@ -32,10 +32,9 @@ const blocksGet = mockEndpoint('/api/blocks', 'GET', [])
 const blockPost = mockEndpoint('/api/blocks/block', 'POST')
 const unblockPost = mockEndpoint('/api/blocks/unblock', 'POST')
 const searchPost = mockEndpoint('/api/auth/search', 'POST', [])
-const chatsPost = mockEndpoint('/api/chats', 'POST', { id: 11 })
 const profileGet = mockEndpoint('/api/auth/profile', 'GET', { id: '1', name: 'alice' })
 const seenPost = mockEndpoint('/api/social/seen', 'POST', { unseen: 0 })
-const endpoints = [friendsGet, addPost, acceptPost, declinePost, removePost, blocksGet, blockPost, unblockPost, searchPost, chatsPost, profileGet, seenPost]
+const endpoints = [friendsGet, addPost, acceptPost, declinePost, removePost, blocksGet, blockPost, unblockPost, searchPost, profileGet, seenPost]
 
 const toasted = (match: Record<string, string>) =>
   vi.waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining(match)))
@@ -114,21 +113,11 @@ describe('Friend list', () => {
     await toasted({ title: 'Block failed', description: 'An unexpected error occurred' })
   })
 
-  it('opens the conversation with a friend', async () => {
+  it('opens the profile of a friend', async () => {
     const wrapper = await mountFriends()
-    await clickRowButton(wrapper.element, 'bob', 'Message')
+    await clickRowButton(wrapper.element, 'bob', 'View Profile')
 
-    await vi.waitFor(() => expect(navigateToMock).toHaveBeenCalledWith('/chats/11'))
-    expect(chatsPost.calls.map(c => c.body)).toEqual([{ id: '2' }])
-  })
-
-  it('reports an error and stays on the page when the conversation cannot be opened', async () => {
-    chatsPost.fail(404, 'Not found')
-    const wrapper = await mountFriends()
-    await clickRowButton(wrapper.element, 'bob', 'Message')
-
-    await toasted({ title: 'Chat failed', description: 'No chat with this user' })
-    expect(navigateToMock).not.toHaveBeenCalled()
+    expect(navigateToMock).toHaveBeenCalledWith('/profile/2')
   })
 })
 
