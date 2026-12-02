@@ -16,20 +16,24 @@
         <div class="flex h-full flex-col">
           <div class="min-h-0 flex-1">
             <FoyerOverview
-              v-if="item?.value === 'overview' && settings"
+              v-if="item?.value === 'foyer-setup' && settings"
+              v-model="settings"
               :game-code="gameCode"
               :owner-id="settings.creatorId"
-              :user-id="user?.id"
               :is-game-owner="isGameOwner"
               :players="players"
-              :companies="companies"
-              v-model="settings"
               @continue="stepper?.next()"
             />
 
             <FoyerCompany
-              v-else-if="item?.value === 'company-setup'"
+              v-else-if="item?.value === 'company-setup' && settings"
               v-model="companies"
+              :owner-id="settings.creatorId"
+              :user-id="user?.id"
+              :is-game-owner="isGameOwner"
+              :players="players"
+              :capacity="settings.nPlayers"
+              @save="saveCompanyConfig"
             />
             <UCard
               v-else-if="item?.value === 'game-start'"
@@ -59,9 +63,11 @@
               size="xl"
               variant="foyer"
               :disabled="!stepper?.hasNext"
-              @click="activeStep === 'overview' ? stepper?.next() : startGame()"
+              @click="
+                activeStep === 'foyer-setup' ? stepper?.next() : startGame()
+              "
             >
-              {{ activeStep === "overview" ? "Next" : "Start" }}
+              {{ activeStep === "foyer-setup" ? "Next" : "Start" }}
             </UButton>
           </div>
         </div>
@@ -71,9 +77,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import type { StepperItem } from "@nuxt/ui";
-import type { Player } from "#shared/types/game";
+import type { Company, CompanyConfig, Player } from "#shared/types/game";
+import { COMPANY_COLOR_HEX } from "#shared/types/game";
 
 definePageMeta({ middleware: "auth" });
 
@@ -84,11 +91,11 @@ const toast = useToast();
 const players = ref<Player[]>([]);
 
 const stepper = useTemplateRef("stepper");
-const activeStep = ref("overview");
+const activeStep = ref("foyer-setup");
 const stepper_items = ref<StepperItem[]>([
   {
     title: "Foyer Setup",
-    value: "overview",
+    value: "foyer-setup",
     icon: "i-myOwn-users",
   },
   {
@@ -104,6 +111,75 @@ const stepper_items = ref<StepperItem[]>([
 ]);
 
 let settings = ref<Game>();
+let socket: WebSocket | null = null;
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let closedByUs = false;
+
+async function connectWebSocket() {
+  // Fresh Ticket on every connection attempt
+  const ticket = await $fetch<{ ticket: string }>(
+    `/api/foyer/${gameCode}/ws-ticket`,
+    { method: "POST" },
+  );
+  console.log("Obtained WebSocket ticket:", ticket.ticket);
+
+  if (closedByUs) return;
+
+  // Connect to WebSocket with the obtained ticket
+  const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  socket = new WebSocket(
+    `${protocol}//${location.host}/ws/game?ticket=${ticket.ticket}`,
+  );
+
+  // Handle incoming events from the Websocket
+  socket.onmessage = async (event) => {
+    const payloadEvent = JSON.parse(event.data);
+    console.log(`Event received: ${JSON.stringify(payloadEvent)}`);
+
+    if (
+      payloadEvent.type === "kicked" &&
+      String(payloadEvent.userId) === String(user.value?.id)
+    ) {
+      toast.add({
+        title: "Removed from foyer",
+        description: "The foyer owner kicked you from the game.",
+        color: "warning",
+      });
+      await navigateTo("/play");
+      return;
+    }
+
+    if (payloadEvent.type === "joined" || payloadEvent.type === "kicked") {
+      [players.value, companies.value] = await Promise.all([
+        $fetch<Player[]>(`/api/game/${gameCode}/players`),
+        $fetch<Company[]>(`/api/game/${gameCode}/companies`),
+      ]);
+    }
+
+    if (payloadEvent.type === "settings_updated") {
+      settings.value = payloadEvent.game;
+    }
+
+    if (payloadEvent.type === "company_updated") {
+      replaceCompany(payloadEvent.company as Company);
+    }
+  };
+
+  // Handle WebSocket close event
+  socket.onclose = () => {
+    if (closedByUs) return;
+    reconnectTimer = setTimeout(connectWebSocket, 2000);
+  };
+}
+
+// Connect WebSocket on component mount
+onMounted(connectWebSocket);
+// Disconnect WebSocket on component unmount
+onBeforeUnmount(() => {
+  closedByUs = true;
+  if (reconnectTimer) clearTimeout(reconnectTimer);
+  socket?.close();
+});
 
 try {
   const game = await $fetch<Game>(`/api/game/${gameCode}`, {
@@ -140,17 +216,60 @@ const { data: companies } = await useFetch<Company[]>(
   { default: () => [] },
 );
 
-async function startGame() {
+function replaceCompany(updatedCompany: Company) {
+  const index = companies.value.findIndex(
+    (company) => company.id === updatedCompany.id,
+  );
+
+  if (index === -1) {
+    companies.value = [...companies.value, updatedCompany];
+    return;
+  }
+
+  companies.value = companies.value.map((company, currentIndex) =>
+    currentIndex === index ? updatedCompany : company,
+  );
+}
+
+async function saveCompanyConfig(config: CompanyConfig) {
   try {
-    await $fetch(`/api/game/${gameCode}/start`, { method: "POST" });
-  } catch (error: any) {
-    console.log(`error: ${error.message}`);
+    const savedCompany = await $fetch<Company>("/api/company/update", {
+      method: "PATCH",
+      body: {
+        gameCode,
+        name: config.name,
+        color: COMPANY_COLOR_HEX[config.color],
+      },
+    });
+
+    replaceCompany(savedCompany);
+
     toast.add({
-      title: "Failure",
-      description: error.statusMessage,
+      title: "Company saved",
+      color: "success",
+    });
+  } catch (error) {
+    toast.add({
+      title: "Could not save company",
+      description: getApiErrorMessage(
+        error,
+        "Failed to save company settings.",
+      ),
       color: "error",
     });
   }
-  navigateTo(`/game/${gameCode}`);
+}
+
+async function startGame() {
+  try {
+    await $fetch(`/api/game/${gameCode}/start`, { method: "POST" });
+    await navigateTo(`/game/${gameCode}`);
+  } catch (error) {
+    toast.add({
+      title: "Failure",
+      description: getApiErrorMessage(error, "Could not start the game."),
+      color: "error",
+    });
+  }
 }
 </script>
