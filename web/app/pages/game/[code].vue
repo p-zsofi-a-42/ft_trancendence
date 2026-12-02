@@ -47,7 +47,7 @@
             <div
               class="h-14 min-w-0 p-3 border-3 border-r-0 border-primary rounded-bl-2xl bg-bg"
             >
-              {{ money }}€
+              {{ results.capital ?? 0 }} €
             </div>
 
             <div
@@ -133,7 +133,6 @@ type RoundStateEvent = RoundData & { type: "round_state_changed" };
 const code = useRoute().params.code as string;
 const activeTab = ref<GameTab>("overview");
 
-const money = ref(0);
 const roundTimer = ref("--:--");
 const currentRound = ref(0);
 const maxRounds = ref(0);
@@ -285,7 +284,9 @@ async function connectWebSocket() {
       applyRoundState(payloadEvent);
     } else if (payloadEvent.type == "round_finished") {
       await setUpTimer();
-    }
+    } else if (payloadEvent.type == "game_over") {
+			navigateTo(`/results/${code}`);
+		}
   };
 
   socket.onopen = () => {
