@@ -6,6 +6,7 @@ import { db, games, companies, rounds, roundResults } from "@utils/db";
 import { publish } from "@utils/redis";
 import type { Game } from "@utils/types";
 import { DEFAULTS } from "@core/params";
+import { getUserId } from "@utils/user";
 
 const validParams = z.object({
 	code: z.string().min(6).max(12),
@@ -16,11 +17,7 @@ export default defineHandler(async (event) => {
 	let game: Game;
 
 	try {
-		const userId = z.coerce
-			.number()
-			.int()
-			.positive()
-			.parse(event.req.headers.get("user-id"));
+		const userId = getUserId(event);
 
 		game = await db.transaction(async (tx) => {
 			// 1. set game status to "ongoing"

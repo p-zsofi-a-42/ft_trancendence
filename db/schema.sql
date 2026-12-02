@@ -14,6 +14,9 @@ CREATE TABLE IF NOT EXISTS users (
   -- A password account must have an email; OAuth-only accounts may have none
   CONSTRAINT users_password_requires_email CHECK (password_hash IS NULL OR email IS NOT NULL)
 );
+-- Emails are stored lowercased by the app; this index also makes the database reject case-variant duplicates.
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON users (lower(email));
+-- Only applied on a fresh data volume (see db/user/Dockerfile); on an existing database run it manually.
 
 -- -----------------------------------------------------------------------------
 -- OAuth2.0 TABLES -------------------------------------------------------------
@@ -126,3 +129,13 @@ CREATE TABLE IF NOT EXISTS conversation_reads (
   last_read_message_id BIGINT REFERENCES messages(id) ON DELETE SET NULL,
   PRIMARY KEY (conversation_id, user_id)
 );
+
+-- Friend activity shown as an indicator on the Social page until the user opens it
+CREATE TABLE IF NOT EXISTS social_events (
+  id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('accepted', 'incoming')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  seen_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS social_events_unseen_idx ON social_events (user_id) WHERE seen_at IS NULL;

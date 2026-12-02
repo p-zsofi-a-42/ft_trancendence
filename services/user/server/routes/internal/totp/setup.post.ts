@@ -6,7 +6,10 @@ import * as OTPAuth from 'otpauth'
  *        secret and stores it on the user row as *unconfirmed* (totp_secret set,
  *        totp_enabled still false). Blocked if TOTP is already enabled; repeat calls
  *        while unconfirmed simply overwrite the pending secret (e.g. user lost the QR code).
+ *        Accounts with a password must confirm it, so a stolen session cannot enrol its own authenticator.
+ * @body   { password? }
  * @return 200 { message, secret, otpauthUrl } - secret (base32) and otpauth:// URL for the FE QR code
+ *         400 { message } - password missing/incorrect
  *         401 { message } - missing/invalid service token
  *         404 { message } - user not found
  *         409 { message } - TOTP already enabled for this user
@@ -30,6 +33,20 @@ export default defineEventHandler(async (event) => {
   }
 
   // Secret is stored unconfirmed; totp_enabled stays false until `enable` verifies a code.
+  const { password } = await readJsonBody(event)
+  if (user.passwordHash) {
+    await assertNotLocked(event, TOTP_LIMIT(user.id))
+    if (typeof password !== 'string' || !password || password.length > MAX_PASSWORD_LENGTH) {
+      setResponseStatus(event, 400)
+      return { message: 'Password is required' }
+    }
+    if (!(await passwordHasher.verify(user.passwordHash, password))) {
+      await recordFailure(TOTP_LIMIT(user.id))
+      setResponseStatus(event, 400)
+      return { message: 'Password is incorrect' }
+    }
+  }
+
   const secret = new OTPAuth.Secret({ size: 20 })
   const totp = new OTPAuth.TOTP({
     issuer: 'ft_transcendence',

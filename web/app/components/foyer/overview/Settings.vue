@@ -58,14 +58,13 @@
     </UForm>
     <template #footer>
       <UButton
+        label="Save"
         type="submit"
         form="foyer-settings-form"
         variant="foyer"
         size="xl"
         :disabled="!hasChanges"
-      >
-        Save
-      </UButton>
+      />
     </template>
   </UCard>
 </template>
@@ -73,6 +72,14 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from "@nuxt/ui";
 import * as z from "zod";
+
+// This is being used throughout the file, change if needed
+const limits = {
+  nPlayers: { min: 1, max: 5 },
+  nRounds: { min: 1, max: 34 },
+  seedCapital: { min: 1, max: 1_000_000 },
+  minutesPerRound: { min: 1, max: 60 },
+};
 
 const toast = useToast();
 
@@ -85,12 +92,13 @@ const settingsModel = defineModel<Game>({
   required: true,
 });
 
-type EditableSttings = Pick<
+// Save Button Section Start
+type EditableSettings = Pick<
   Game,
   "nPlayers" | "nRounds" | "seedCapital" | "minutesPerRound"
 >;
 
-function getEditableSettings(game: Game): EditableSttings {
+function getEditableSettings(game: Game): EditableSettings {
   return {
     nPlayers: game.nPlayers,
     nRounds: game.nRounds,
@@ -112,12 +120,24 @@ const hasChanges = computed(() => {
   );
 });
 
-const limits = {
-  nPlayers: { min: 1, max: 5 },
-  nRounds: { min: 1, max: 34 },
-  seedCapital: { min: 1, max: 1_000_000 },
-  minutesPerRound: { min: 1, max: 60 },
-};
+async function submit(event: FormSubmitEvent<z.infer<typeof settingsSchema>>) {
+  try {
+    const updated = await $fetch<Game>(`/api/foyer/${props.gameCode}/update`, {
+      method: "PATCH",
+      body: event.data,
+    });
+
+    settingsModel.value = updated;
+    savedSettings.value = getEditableSettings(updated);
+  } catch (error) {
+    toast.add({
+      title: "Could not save settings",
+      description: getApiErrorMessage(error, "Failed to save game settings."),
+      color: "error",
+    });
+  }
+}
+// Save Button Section End
 
 const settingsSchema = z.object({
   nPlayers: z
@@ -144,22 +164,4 @@ const settingsSchema = z.object({
     .min(limits.minutesPerRound.min, "Choose a value from 1 to 60")
     .max(limits.minutesPerRound.max, "Choose a value from 1 to 60"),
 });
-
-async function submit(event: FormSubmitEvent<z.infer<typeof settingsSchema>>) {
-  try {
-    const updated = await $fetch<Game>(`/api/foyer/${props.gameCode}/update`, {
-      method: "PATCH",
-      body: event.data,
-    });
-
-    settingsModel.value = updated;
-    savedSettings.value = getEditableSettings(updated);
-  } catch (error) {
-    toast.add({
-      title: "Could not save settings",
-      description: getApiErrorMessage(error, "Failed to save game settings."),
-      color: "error",
-    });
-  }
-}
 </script>

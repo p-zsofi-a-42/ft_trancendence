@@ -20,5 +20,8 @@ ENV NODE_ENV=production PORT=4000
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/.output ./.output
+# Run as the unprivileged user; the avatar directory (a volume in docker-compose.yml) must be writable by it
+RUN mkdir -p /data/avatars && chown node:node /data/avatars
+USER node
 EXPOSE 4000
 CMD ["node", ".output/server/index.mjs"]

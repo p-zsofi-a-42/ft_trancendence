@@ -1,4 +1,4 @@
-import { eq, and, isNull } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 
 /**
  * @brief Fallback login path when a user can't produce a TOTP code (e.g. lost device).
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   }
   // Read and validate the request body for the recovery code
   const { code } = await readJsonBody(event)
-  if (typeof code !== 'string' || !code) {
+  if (typeof code !== 'string' || !code || code.length > 64) {
     setResponseStatus(event, 400)
     return { message: 'Invalid code' }
   }
@@ -32,30 +32,10 @@ export default defineEventHandler(async (event) => {
     return { message: 'TOTP is not enabled for this user' }
   }
 
-  // Hashes are salted, so we can't look up by codeHash directly 
-  // - check against each unused one
-  const unusedCodes = await db
-    .select()
-    .from(totpRecoveryCodes)
-    .where(and(eq(totpRecoveryCodes.userId, user.id), isNull(totpRecoveryCodes.usedAt)))
-
-  // Iterate over each unused recovery code and check if it matches the submitted code
-  let matchedId: number | null = null
-  for (const row of unusedCodes) {
-    if (await passwordHasher.verify(row.codeHash, code)) {
-      matchedId = row.id
-      break
-    }
-  }
-  if (matchedId === null) {
+  if (!(await checkRecoveryCode(event, user.id, code))) {
     setResponseStatus(event, 401)
     return { message: 'Invalid or already used recovery code' }
   }
-  // Mark the matched recovery code as used so it can't be reused
-  await db
-    .update(totpRecoveryCodes)
-    .set({ usedAt: new Date() })
-    .where(eq(totpRecoveryCodes.id, matchedId))
 
   return { message: 'Recovery code accepted' }
 })
