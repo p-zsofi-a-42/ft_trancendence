@@ -86,7 +86,10 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       method: "POST",
       body: { name, email, password },
     });
-    toast.add({ title: "Registration successful" });
+    toast.add({
+      title: "Registration successful",
+      color: "success"
+    });
     await navigateTo("/login");
   } catch (err) {
     const message =
