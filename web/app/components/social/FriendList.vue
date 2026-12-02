@@ -31,6 +31,11 @@ const messageFriend = async (id: string) => {
   }
 };
 
+// Requesting to see the friends profile page
+const viewProfile = (id: string) => {
+  navigateTo(`/profile/${id}`);
+};
+
 // FETCH FRIENDS LIST
 const { data, error, refresh } = useFetch<FriendEntry[]>("/api/friends", {
   key: "friends-list",
@@ -94,7 +99,7 @@ const blockUser = async (id: string) => {
       <template #trailing="{ user }">
 		<!-- Colors hard-coded on purpose -->
         <UButton
-		  class="bg-error-700/40 hover:bg-error-800/90" 
+		      class="bg-error-700/40 hover:bg-error-800/90" 
           :disabled="removing.has(user.id)"
           @click="removeFriend(user.id)"
         >
@@ -102,9 +107,9 @@ const blockUser = async (id: string) => {
 		<!-- Colors hard-coded on purpose -->
         </UButton>
         <UButton
-		  class="bg-error-700/40 hover:bg-error-800/90" 
-		  :disabled="blocking.has(user.id)" @click="blockUser(user.id)"
-		>
+		      class="bg-error-700/40 hover:bg-error-800/90" 
+		      :disabled="blocking.has(user.id)" @click="blockUser(user.id)"
+		    >
           Block
         </UButton>
         <UButton
@@ -112,6 +117,9 @@ const blockUser = async (id: string) => {
           @click="messageFriend(user.id)"
         >
           Message
+        </UButton>
+        <UButton @click="viewProfile(user.id)">
+          View Profile
         </UButton>
       </template>
     </CustomUserList>
