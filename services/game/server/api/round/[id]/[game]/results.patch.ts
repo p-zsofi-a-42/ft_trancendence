@@ -30,8 +30,6 @@ export default defineEventHandler(async (event): Promise<RoundResult> => {
 	let results: RoundResult;
 	const body = await readValidatedBody(event, validInput.parse);
 
-	console.log("hello hello");
-
 	try {
 		await db.transaction(async (tx) => {
 			[company] = await tx.select()
@@ -55,7 +53,6 @@ export default defineEventHandler(async (event): Promise<RoundResult> => {
 				(body.nSupport ?? 0) * DEFAULTS.COST_EMPLOYEE;
 			if (results.capital < 0)
 				throw new HTTPError({ statusMessage: "update is unaffordable", status: 400 });
-			console.log(`set to: ${JSON.stringify({ ...body, capital: results.capital })}`);
 			[results] = await tx.update(roundResults)
 				.set({ ...body, capital: results.capital })
 				.where(eq(roundResults.id, id))

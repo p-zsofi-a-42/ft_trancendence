@@ -13,6 +13,7 @@ export const DEFAULTS = {
 	POOL: 25,
 	// Sales capacity per salesperson per quarter
 	SALES_CAPA: 8,
+	SUPP_CAPA: 10,
 	BASE_CHURN: 0.1,
 	// Cost per employee and quarter	15,000
 	COST_EMPLOYEE: 15_000,
@@ -28,4 +29,7 @@ export const DEFAULTS = {
 	// Developers per efficiency step	2
 	// Valuation multiple
 	MULTIPLE: 5,
+	PRICE_LEVEL_MULTIPLE: 2.5,
+	// Excess over the threshold that causes the full loss (0.2 = 20% above). Smaller = harder cliff.
+	PRICE_SHOCK_RAMP: 0.2,
 } as const;

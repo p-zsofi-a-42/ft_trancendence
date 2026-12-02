@@ -203,8 +203,11 @@ onBeforeUnmount(() => {
   socket?.close();
 });
 
+// Forwards the session cookie during SSR (a bare $fetch would not, causing a 401 on reload)
+const requestFetch = useRequestFetch();
+
 try {
-  const game = await $fetch<Game>(`/api/game/${gameCode}`, {
+  const game = await requestFetch<Game>(`/api/game/${gameCode}`, {
     method: "GET",
   });
 
@@ -213,7 +216,7 @@ try {
   if (game.status === "ongoing") navigateTo(`/game/${gameCode}`);
   else if (game.status === "done") navigateTo(`/results/${gameCode}`);
 
-  players.value = await $fetch<Player[]>(`/api/game/${gameCode}/players`, {
+  players.value = await requestFetch<Player[]>(`/api/game/${gameCode}/players`, {
     method: "GET",
   });
 } catch (error: any) {
