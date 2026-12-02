@@ -11,6 +11,13 @@ const { data: user, error } = await useFetch<UserSummary>(
   () => `/api/users/${id.value}`,
 );
 const online = computed(() => onlineIds.value.includes(id.value));
+
+const router = useRouter();
+// Without history (direct link or reload) there is nothing to go back to
+function goBack() {
+  if (window.history.state?.back) router.back();
+  else navigateTo("/social");
+}
 </script>
 
 <template>
@@ -32,6 +39,12 @@ const online = computed(() => onlineIds.value.includes(id.value));
     <UCard v-else-if="error" :ui="{ root: 'text-text' }">
       <p>Profile not available.</p>
     </UCard>
-    <UButton to="/social" label="Back to Social" variant="ghost" class="mt-2" />
+    <UButton
+      icon="i-lucide-arrow-left"
+      label="Back"
+      variant="ghost"
+      class="mt-2"
+      @click="goBack"
+    />
   </UContainer>
 </template>
