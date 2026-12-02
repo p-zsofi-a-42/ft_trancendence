@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS companies (
 	name		TEXT,
 	color		TEXT NOT NULL DEFAULT '#000000' CHECK (color ~ '^#[0-9A-Fa-f]{6}$'),
 	created_at	TIMESTAMPTZ NOT NULL DEFAULT now(),
+	ready 	BOOLEAN NOT NULL DEFAULT FALSE, 
 
 	CONSTRAINT unique_game_user UNIQUE (game_id, user_id)
 );

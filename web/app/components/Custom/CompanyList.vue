@@ -5,20 +5,27 @@
       :key="item.key"
       class="flex items-center gap-3 rounded-xl border border-border-accented p-3"
     >
-      <UUser
-        v-if="item.company"
-        :name="item.company.name || 'Unnamed company'"
-        :description="getPlayerName(item.company)"
-      >
-        <template #avatar>
-          <span
-            class="flex size-8 shrink-0 items-center justify-center rounded-full"
-            :style="{ backgroundColor: item.company.color }"
-          >
-            <UIcon name="i-myOwn-building" />
-          </span>
-        </template>
-      </UUser>
+      <div v-if="item.company" class="flex w-full items-center gap-3">
+        <UUser
+          :name="item.company.name || 'Unnamed company'"
+          :description="getPlayer(item.company)?.user.name"
+          class="min-w-0 flex-1"
+        >
+          <template #avatar>
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-full"
+              :style="{ backgroundColor: item.company.color }"
+            >
+              <UIcon name="i-myOwn-building" />
+            </span>
+          </template>
+        </UUser>
+        <div v-if="getPlayer(item.company)?.ready" class="shrink-0">
+          <UTooltip text="Ready" :content="{ side: 'left' }">
+            <UIcon name="i-myOwn-check" class="bg-success" />
+          </UTooltip>
+        </div>
+      </div>
 
       <div
         v-else
@@ -39,6 +46,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { Company, Player } from "#shared/types/game";
+import { tooltip } from "#build/ui";
 
 const props = defineProps<{
   companies: Company[];
@@ -60,8 +68,7 @@ const companyItems = computed(() => {
   });
 });
 
-function getPlayerName(company: Company): string | undefined {
-  return props.players.find((player) => player.userId === company.userId)?.user
-    .name;
+function getPlayer(company: Company): Player | undefined {
+  return props.players.find((player) => player.userId === company.userId);
 }
 </script>

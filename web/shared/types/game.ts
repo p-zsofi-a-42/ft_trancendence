@@ -12,6 +12,7 @@ export type Company = {
   name: string;
   color: string;
   createdAt: string;
+  ready: boolean;
 };
 
 // This is just for the foyer
@@ -74,33 +75,33 @@ export type RoundResult = {
 
 // roundIndex 0 is the start of the game, roundIndex k is the state after round k
 export type RoundHistoryPoint = {
-	roundIndex: number;
-	capital: number;
-	customers: number;
-	quality: number;
-	nDevelopers: number;
-	nSalespeople: number;
-	price: number;
-	ownership: number;
+  roundIndex: number;
+  capital: number;
+  customers: number;
+  quality: number;
+  nDevelopers: number;
+  nSalespeople: number;
+  price: number;
+  ownership: number;
 };
 
 export type CompanyHistory = {
-	id: number;
-	userId: number;
-	name: string | null;
-	color: string;
-	history: RoundHistoryPoint[];
+  id: number;
+  userId: number;
+  name: string | null;
+  color: string;
+  history: RoundHistoryPoint[];
 };
 
 // Response of the game service, GET /api/game/:code/results
 export type GameResultsData = {
-	idCode: string;
-	nRounds: number;
-	seedCapital: number;
-	companies: CompanyHistory[];
+  idCode: string;
+  nRounds: number;
+  seedCapital: number;
+  companies: CompanyHistory[];
 };
 
 // Response of the web proxy, GET /api/game/:code/results
 export type GameResults = Omit<GameResultsData, "companies"> & {
-	companies: (CompanyHistory & { player: { id: number; name: string } })[];
+  companies: (CompanyHistory & { player: { id: number; name: string } })[];
 };

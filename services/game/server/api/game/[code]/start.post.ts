@@ -47,12 +47,29 @@ export default defineHandler(async (event) => {
         .select()
         .from(companies)
         .where(eq(companies.gameId, startedGame.id));
+
+      // Check if number of players are correct
       if (comps.length !== startedGame.nPlayers) {
         throw new HTTPError({
           statusMessage: `game requires exactly ${startedGame.nPlayers} players; currently has ${comps.length}`,
           status: 400,
         });
       }
+
+      // Check if every player is ready
+      if (
+        comps.some(
+          (company) =>
+            company.userId !== startedGame.creatorId && !company.ready,
+        )
+      ) {
+        throw new HTTPError({
+          status: 409,
+          statusMessage:
+            "All non-owner players must be ready before the game can start",
+        });
+      }
+
       await tx.insert(roundResults).values(
         /* TODO: remove hard coded start parameters, store them some place more accessable instead */
         comps.map((c) => ({

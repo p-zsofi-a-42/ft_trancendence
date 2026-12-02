@@ -11,6 +11,7 @@
         :companies="companiesModel"
         :players="props.players"
         :capacity="props.capacity"
+        :ready-count="readyCount"
       />
     </template>
     <template #config>
@@ -33,6 +34,7 @@ const props = defineProps<{
   isGameOwner: boolean;
   players: Player[];
   capacity: number;
+  readyCount: number;
 }>();
 
 const companiesModel = defineModel<Company[]>({
