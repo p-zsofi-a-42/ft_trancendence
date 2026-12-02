@@ -3,10 +3,7 @@ import type { FriendshipResult, SearchResult, SocialActivity } from "#shared/typ
 import type { TabsItem } from "@nuxt/ui";
 import type { FriendEntry } from "#shared/types/friends";
 
-const { data: user, error } = await useFetch("/api/auth/profile");
-if (error.value) {
-  await navigateTo("/login");
-}
+definePageMeta({ middleware: "auth" });
 
 const { data: friends } = useFetch<FriendEntry[]>("/api/friends", {
   key: "friends-list",
