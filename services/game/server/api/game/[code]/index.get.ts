@@ -19,7 +19,6 @@ export default defineHandler(async (event) => {
 			.from(games)
 			.where(eq(games.idCode, routerParams.code));
 	} catch (error: any) {
-		console.log(`Error at /api/game/[code]/index.get: ${error.message}`);
 		throw new HTTPError({ statusMessage: "failed to retrieve game", status: 500 });
 	}
 	if (!game)

@@ -143,7 +143,6 @@ function resync(peer: any) {
   st.chain = st.chain
     .then(() => sendSnapshot(peer))
     .catch((err) => {
-      console.error('Failed to send snapshot:', err)
       peer.close()
     })
   return st.chain

@@ -59,10 +59,8 @@ export default defineWebSocketHandler({
     const { sessionId } = peer.context as { sessionId: string }
     await removePeerFromSession(sessionId, peer)
   },
-  async open(peer) {
-		
+  async open(peer) {	
     const { sessionId } = peer.context as { sessionId: string }
-		console.log(`sessionId: ${JSON.stringify(peer.context)}`);
     await addPeerToSession(sessionId, peer)
   }
 })

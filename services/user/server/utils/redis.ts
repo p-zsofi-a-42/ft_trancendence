@@ -8,9 +8,7 @@ async function publishUserChanged(channel: string, userIds: number[]) {
   try {
     await redisPubReady
     await Promise.all(userIds.map(id => redisPub.publish(`${channel}:${id}`, '{}')))
-  } catch (err) {
-    console.error(`Failed to publish ${channel}`, err)
-  }
+  } catch (err) {}
 }
 
 export function publishFriendsChanged(...userIds: number[]) {

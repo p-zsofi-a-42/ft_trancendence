@@ -7,10 +7,6 @@ export default defineEventHandler(async (event: any): Promise<Game> => {
 
 	if (!gameCode)
 		throw createError({ message: "Game code is required", status: 400 });
-	// try {
+
 	return (callGameService<Game>(`/api/game/${gameCode}/start`, { method: "POST", userId: user.id }));
-	// } catch (error: any) {
-	// 	console.log(`Error at /api/game/[code]/start.post: ${error.message}`);
-	// 	throw Error("Failed to start game data");
-	// }
 });

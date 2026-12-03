@@ -98,11 +98,6 @@ export default defineHandler(async (event) => {
   } catch (error: unknown) {
     if (error instanceof HTTPError) throw error;
 
-    console.error(
-      "Failed to update company:",
-      error instanceof Error ? error.message : error,
-    );
-
     throw new HTTPError({
       statusMessage: "Failed to update company",
       status: 500,

@@ -23,10 +23,8 @@ export default defineHandler(async (event) => {
 	try {
 		const userId = BigInt(getUserId(event));
 		newGame = await insertGame({ ...body, creatorId: userId });
-		console.log(`created game(${newGame.id}): ${JSON.stringify(newGame)}`);
 		return newGame;
 	} catch (error: any) {
-		console.log(`Error at /api/game/create.post: ${error.message} instance of ${error.constructor.name}`);
 		if (error instanceof HTTPError)
 			throw error;
 		throw new HTTPError({ statusMessage: "failed to create game", status: 500 });

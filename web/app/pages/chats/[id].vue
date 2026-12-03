@@ -176,7 +176,6 @@ async function send() {
     addMessage(message)
     text.value = ''
     attempt = null
-    console.log('User Id:', user.value?.id)
   }
   catch (err) {
     if ((err as { statusCode?: number }).statusCode === 401) {

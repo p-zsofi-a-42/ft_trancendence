@@ -37,7 +37,6 @@ const resultsModel = defineModel<RoundResults>({
 
 async function submit(event) {
   try {
-		console.log(`event.data: ${JSON.stringify(event.data)}`)
 		const updated = await $fetch<Game>(`/api/game/rounds/${resultsModel.value.id}/${resultsModel.value.gameId}/results`, {
       method: "PATCH",
 			body: {

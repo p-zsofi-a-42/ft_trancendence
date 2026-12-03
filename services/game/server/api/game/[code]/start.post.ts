@@ -90,9 +90,6 @@ export default defineHandler(async (event) => {
 		});
 
 	} catch (error: any) {
-		console.log(
-			`Error at /api/[code]/start.post: ${error.message} instance of ${error.constructor.name}`,
-		);
 		if (error instanceof HTTPError) throw error;
 		throw new HTTPError({ message: "failed to start game", status: 500 });
 	}

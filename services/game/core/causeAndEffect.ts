@@ -100,6 +100,5 @@ export function calcEffects(companyResults: RoundResult, all: RoundResult[]): Ca
 	// the db columns are integers
 	ce.capital = Math.trunc(ce.capital);
 	ce.quality = Math.trunc(ce.quality);
-	console.log(`EFFECTS: ${JSON.stringify(ce)}`);
 	return ce;
 }
