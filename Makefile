@@ -68,10 +68,16 @@ logs:
 	docker compose --profile dev logs -f user-dev postgres
 
 # Production
+# prod: stop
+# # 	bash ./setup.sh --if-needed
+# 	@docker compose up -d --build web caddy && \
+# 		printf '\n\n\033[0;36mProduction site: https://localhost\033[0m\n'
 prod: stop
-# 	bash ./setup.sh --if-needed
 	@docker compose up -d --build web caddy && \
-		printf '\n\n\033[0;36mProduction site: https://localhost\033[0m\n'
+	set -a && . ./.env && set +a && \
+	printf '\n\n\033[0;36mProduction site: https://%s%s\033[0m\n' \
+		"$${SITE_ADDRESS:-localhost}" \
+		"$$([ "$${HTTPS_PORT:-443}" = 443 ] || echo :$${HTTPS_PORT})"
 
 # Stop / Down
 stop:
