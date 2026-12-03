@@ -53,6 +53,7 @@ export type ActiveGame = {
 };
 
 export type Round = {
+  gameId: number;
   id: number;
   index: number;
   endsAt: string;
@@ -100,26 +101,26 @@ export type CompanyHistory = {
 
 // KPIs of one completed round. roundIndex is the 0-based index of that round
 export type RoundStats = {
-	roundIndex: number;
-	customers: number;
-	netCustomers: number;
-	marketing: number;
-	nSalespeople: number;
-	quality: number;
-	nDevelopers: number;
-	nSupport: number;
-	capital: number;
-	profit: number;
-	revenue: number;
-	price: number;
-	valuation: number;
+  roundIndex: number;
+  customers: number;
+  netCustomers: number;
+  marketing: number;
+  nSalespeople: number;
+  quality: number;
+  nDevelopers: number;
+  nSupport: number;
+  capital: number;
+  profit: number;
+  revenue: number;
+  price: number;
+  valuation: number;
 };
 
 // Response of GET /api/game/:code/stats (own company, completed rounds only)
 export type GameStats = {
-	idCode: string;
-	color: string;
-	rounds: RoundStats[];
+  idCode: string;
+  color: string;
+  rounds: RoundStats[];
 };
 
 // Response of the game service, GET /api/game/:code/results

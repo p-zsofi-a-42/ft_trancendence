@@ -297,7 +297,8 @@ async function connectWebSocket() {
   socket.onmessage = async (event) => {
     const payloadEvent = JSON.parse(event.data) as
       | RoundStateEvent
-      | { type: "round_finished" };
+      | { type: "round_finished"; round: RoundData }
+      | { type: "game_over" };
 
     console.log(`Event received: ${JSON.stringify(payloadEvent)}`);
 
