@@ -63,7 +63,6 @@ export default defineEventHandler(async (event): Promise<RoundResult> => {
 	} catch (error: any) {
 		if (error instanceof HTTPError)
 			throw error;
-		console.log(`Error at /api/round/results/[id]/update.patch: ${error.message}`);
 		throw new HTTPError({ statusMessage: "round results update failed", status: 400 });
 	}
 });

@@ -13,8 +13,6 @@ const logout = async () => {
         await fetch('/api/auth/logout', { method: 'POST' })
         await useUserSession().clear() // refresh the user session after logout
         await navigateTo('/login')
-    } catch (err) {
-        console.error('Logout failed', err)
-    }
+    } catch (err) {}
 }
 </script>

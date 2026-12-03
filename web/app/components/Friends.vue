@@ -30,16 +30,11 @@ const friends = computed(() => friendsData.value ?? [])
 // const selectedFriendId = ref<string | null>(null)
 const body = "Join my game!"
 const inviteToGame = async (itemId: string) => {
-  console.log('Inviting friend: ' + itemId)
-
   try {
     await $fetch('/api/game/invite', {
       method: 'POST',
       body: { body, friendId: itemId }
     })
-  } catch (error) {
-    console.error('Failed to invite friend:', error)
-  }
-  console.log('Friend invited successfully')
+  } catch (error) {}
 }
 </script>

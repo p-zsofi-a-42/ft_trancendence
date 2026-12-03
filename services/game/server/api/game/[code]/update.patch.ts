@@ -106,10 +106,6 @@ export default defineHandler(async (event) => {
     } catch (error: unknown) {
       if (error instanceof HTTPError) throw error;
 
-      console.error(
-        "Failed to leave foyer:",
-        error instanceof Error ? error.message : error,
-      );
       throw new HTTPError({
         status: 500,
         statusMessage: "Failed to leave foyer",
@@ -171,7 +167,6 @@ export default defineHandler(async (event) => {
         .returning();
     });
   } catch (error: any) {
-    console.log(`Error at /api/game/[code]/update.patch: ${error.message}`);
     if (error instanceof HTTPError) throw error;
     throw new HTTPError({ statusMessage: "game update failed", status: 500 });
   }
@@ -183,10 +178,6 @@ export default defineHandler(async (event) => {
     type: "settings_updated",
     game: row,
   });
-
-  console.log(
-    `game(${routerParams.code}) successfully updated: ${JSON.stringify(row)}`,
-  );
 
   return row;
 });

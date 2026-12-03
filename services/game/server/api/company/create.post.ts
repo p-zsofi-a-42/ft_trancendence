@@ -80,7 +80,6 @@ export default defineHandler(async (event) => {
       return createdCompany;
     });
   } catch (error: any) {
-    console.log(`Error at /api/company/create.post: ${error.message}`);
     if (error instanceof HTTPError) throw error;
 
     throw new HTTPError({

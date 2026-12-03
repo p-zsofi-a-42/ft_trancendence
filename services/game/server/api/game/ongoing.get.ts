@@ -26,7 +26,6 @@ export default defineHandler(async (event) => {
 			.limit(1);
 		return game ?? null;
 	} catch (error: any) {
-		console.log(`Error at /api/game/ongoing.get: ${error.message}`);
 		throw new HTTPError({ statusMessage: "failed to retrieve game", status: 500 });
 	}
 });

@@ -8,8 +8,6 @@ import { lte, sql, and, eq } from "drizzle-orm";
 type ResultValues = Omit<RoundResult, "id" | "roundId" | "locked" | "lockedAt">;
 
 export default definePlugin(async (nitroApp) => {
-	console.log('Nitro plugin', nitroApp);
-
 	try {
 		await db.update(rounds)
 			.set({ status: "paused" })
@@ -17,9 +15,7 @@ export default definePlugin(async (nitroApp) => {
 				eq(rounds.status, "ongoing"),
 				lte(rounds.endsAt, sql`now()`)
 			));
-	} catch (error: any) {
-		console.error(`scheduler error: ${error.message}`);
-	}
+	} catch (error: any) {}
 	const timer = setInterval(async (): Promise<void> => {
 		try {
 			const dueRounds = await db.select().from(rounds)
@@ -29,16 +25,13 @@ export default definePlugin(async (nitroApp) => {
 				));
 			for (const r of dueRounds)
 				await closeRound(r);
-		} catch (error: any) {
-			console.error(`scheduler error: ${error.message}`);
-		}
+		} catch (error: any) {}
 	}, 1000);
 	// Will run when nitro is being closed
 	nitroApp.hooks.hook("close", () => { clearInterval(timer) });
 });
 
 async function closeRound(round: Round): Promise<void> {
-	console.log(`scheduler: close round ${JSON.stringify(round)}`);
 	let game: Game = undefined;
 	let gameOver = false;
 
@@ -50,7 +43,6 @@ async function closeRound(round: Round): Promise<void> {
 				results = await setUpNextRound(tx, round, game, results);
 				gameOver = await checkGameOver(tx, game, results);
 			}
-			else console.log(`scheduler: game ${game.idCode} has ended`);
 		});
 		// inform the clients about the change of state (game over or round finished)
 		if (gameOver)
@@ -58,7 +50,6 @@ async function closeRound(round: Round): Promise<void> {
 		else
 			await publish(`game:session:${game.idCode}`, { type: "round_finished", round: round });
 	} catch (error: any) {
-		console.error(`scheduler error: ${error.message}`);
 		return;
 	}
 }
@@ -126,7 +117,6 @@ async function checkGameOver(tx: any, game: Game, results: RoundResult[]): Promi
 			.set({ status: "done" })
 			.where(eq(games.id, game.id));
 		game.status = "done";
-		console.log(`scheduler: game ${game.idCode} has ended because a company went bankrupt`);
 		return (true);
 	}
 	return (false);

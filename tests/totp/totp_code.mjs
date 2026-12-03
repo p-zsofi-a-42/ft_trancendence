@@ -39,7 +39,5 @@ function generateTotp(secretBase32, { digits = 6, period = 30, timeMs = Date.now
 
 const secret = process.argv[2]
 if (!secret) {
-  console.error('Usage: totp_code.mjs <base32-secret>')
   process.exit(1)
 }
-console.log(generateTotp(secret))

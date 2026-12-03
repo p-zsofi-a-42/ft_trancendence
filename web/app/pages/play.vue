@@ -51,9 +51,7 @@ const toast = useToast();
 try {
   const activeGame = await $fetch<ActiveGame | null>("/api/game/ongoing");
   if (activeGame) await navigateTo(`/game/${activeGame.idCode}`);
-} catch (error) {
-  console.error("Could not check for an ongoing game:", error);
-}
+} catch (error) {}
 
 async function create() {
   /* create a new foyer session (game session)
@@ -69,7 +67,6 @@ async function create() {
       },
     });
     const code = game.idCode;
-    console.log("Game code:", code);
 
     await $fetch(`/api/company/create`, {
       method: "POST",
@@ -88,9 +85,6 @@ async function create() {
     // NAVIGATE TO GAME PAGE
     navigateTo(`/foyer/${code}`);
   } catch (error) {
-    if (error instanceof Error) console.log(`error: ${error.message}`);
-    else console.log("Unknown error:", error);
-
     toast.add({
       title: "Failure",
       description: "Failed to create a new Foyer.",

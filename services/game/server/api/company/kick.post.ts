@@ -75,11 +75,6 @@ export default defineHandler(async (event) => {
     });
   } catch (error: unknown) {
     if (error instanceof HTTPError) throw error;
-
-    console.error(
-      "Failed to kick company:",
-      error instanceof Error ? error.message : error,
-    );
     throw new HTTPError({
       statusMessage: "Failed to kick player",
       status: 500,

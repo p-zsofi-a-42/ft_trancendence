@@ -230,8 +230,6 @@ const isGameOwner = String(game.creatorId) === user.value.id;
 
 // TODO: provisional redirect
 try {
-  console.log("User session:", JSON.stringify(user.value));
-  console.log("Game data:", JSON.stringify(game));
   maxRounds.value = game.nRounds;
   const companies = await requestFetch<Company[]>(
     `/api/game/${code}/companies`,
@@ -246,9 +244,7 @@ try {
       (c: Company) => String(c.userId) === String(user.value.id),
     ) ?? null;
   if (!myCompany.value) navigateTo("/play");
-} catch (error) {
-  console.error("Error fetching game data:", error);
-}
+} catch (error) {}
 
 let socket: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -279,9 +275,7 @@ async function loadStandings() {
     standings.value = await $fetch<GameStandings>(
       `/api/game/${code}/standings`,
     );
-  } catch (error) {
-    console.error("Could not load the standings:", error);
-  }
+  } catch (error) {}
 }
 
 function stopTimer() {
@@ -361,7 +355,6 @@ async function connectWebSocket() {
     `/api/foyer/${code}/ws-ticket`,
     { method: "POST" },
   );
-  console.log("Obtained WebSocket ticket (game):", ticket.ticket);
   // Connect to WebSocket with the obtained ticket
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   socket = new WebSocket(
@@ -374,8 +367,6 @@ async function connectWebSocket() {
       | RoundStateEvent
       | { type: "round_finished"; round: RoundData }
       | { type: "game_over" };
-
-    console.log(`Event received: ${JSON.stringify(payloadEvent)}`);
 
     if (payloadEvent.type === "round_state_changed") {
       applyRoundState(payloadEvent);
@@ -424,12 +415,9 @@ async function setUpTimer() {
       `/api/game/rounds/${state.round.id}/${state.round.gameId}/results`,
       { method: "GET" },
     );
-    console.log(`results.value: ${JSON.stringify(results.value)}`);
     applyRoundState(state);
     await loadStandings();
-  } catch (error: any) {
-    console.error("Error fetching game data:", error);
-  }
+  } catch (error: any) {}
 }
 
 onMounted(async () => {

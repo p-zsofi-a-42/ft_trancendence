@@ -2,7 +2,6 @@ import { createClient } from "redis";
 
 const client = createClient({ url: process.env.REDIS_URL });
 
-client.on("error", (e) => console.error("redis error:", e.message));
 let connecting: Promise<unknown> | undefined;
 
 export async function publish(channel: string, message: unknown): Promise<void> {

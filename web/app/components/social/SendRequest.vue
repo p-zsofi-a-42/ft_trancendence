@@ -11,7 +11,6 @@ const toast = useToast();
 // Function to add a friend by ID and send a friend request
 const addFriend = async (id: string) => {
   sending.value.add(id);
-  console.log(`Sending friend request to ${id}`);
   try {
     const { friendship } = await $fetch<FriendshipResult>("/api/friends/add", {
       method: "POST",
@@ -40,7 +39,6 @@ const addFriend = async (id: string) => {
 
 // Function to search for users by query
 const searchUsers = async () => {
-  // console.log('Searching for users with query:', searchQuery.value);
   loading.value = true;
   try {
     const response = await $fetch("/api/auth/search", {
