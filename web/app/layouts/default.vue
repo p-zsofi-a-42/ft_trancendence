@@ -76,7 +76,7 @@
     >
       <template #left>
         <div class="flex items-center gap-4 text-sm">
-          <span class="text-muted">Simconomy</span>
+          <span class="text-muted">SimConomy</span>
           <NuxtLink to="/privacy" class="hover:underline">
             Privacy Policy
           </NuxtLink>
