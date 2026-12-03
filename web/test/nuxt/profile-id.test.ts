@@ -31,12 +31,12 @@ beforeEach(() => {
 let routerBack: ReturnType<typeof vi.spyOn>
 
 describe('Profile of another user', () => {
-  it('shows the name, the offline status and the stats placeholder', async () => {
+  it('shows the name, the offline status and the information placeholder', async () => {
     const wrapper = await mountProfile()
 
     expect(wrapper.text()).toContain('bob')
     expect(wrapper.text()).toContain('Offline')
-    expect(wrapper.text()).toContain('Game stats coming soon')
+    expect(wrapper.text()).toContain('No further information')
   })
 
   it('shows the user as online when present', async () => {

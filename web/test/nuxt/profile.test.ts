@@ -298,6 +298,15 @@ describe('Profile page', () => {
   })
 
   describe('login providers', () => {
+    async function clickUnlinkGitHub(wrapper: Awaited<ReturnType<typeof mountProfile>>) {
+      const button = Array.from(wrapper.element.querySelectorAll('button')).find(
+        candidate => candidate.textContent?.includes('Unlink') && candidate.textContent.includes('GitHub'),
+      )
+      expect(button, 'button "Unlink GitHub" not found').toBeTruthy()
+      button!.click()
+      await flushPromises()
+    }
+
     it('offers to link GitHub when it is not linked', async () => {
       const wrapper = await mountProfile({}, [])
 
@@ -308,7 +317,7 @@ describe('Profile page', () => {
 
     it('unlinks GitHub and reports it', async () => {
       const wrapper = await mountProfile({}, ['github'])
-      await clickButton(wrapper.element, 'Unlink')
+      await clickUnlinkGitHub(wrapper)
 
       expect(unlinkPost.calls.map(c => c.body)).toEqual([{ provider: 'github' }])
       await toasted({ title: 'GitHub unlinked' })
@@ -317,7 +326,7 @@ describe('Profile page', () => {
     it('shows the server message when unlinking fails', async () => {
       unlinkPost.fail(409, 'Cannot unlink the only login method')
       const wrapper = await mountProfile({}, ['github'])
-      await clickButton(wrapper.element, 'Unlink')
+      await clickUnlinkGitHub(wrapper)
 
       await toasted({ title: 'Unlink failed', description: 'Cannot unlink the only login method' })
     })
