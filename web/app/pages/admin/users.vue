@@ -1,7 +1,8 @@
 <template>
-  <div>
+  <div class="mx-auto w-full max-w-7xl space-y-6 p-4">
+    <h1 class="text-2xl font-bold text-highlighted">User administration</h1>
     <!-- FILTERS -->
-    <UCard class="text-default">
+    <UCard class="w-full border border-accented bg-default text-default shadow-lg">
       <template #header>
         <h2 class="font-semibold">Filters</h2>
       </template>
@@ -21,7 +22,7 @@
       </UForm>
     </UCard>
 
-    <p v-if="errorMessage">{{ errorMessage }}</p><br />
+    <p v-if="errorMessage" class="rounded-md border border-error/40 bg-error/10 px-4 py-3 text-error">{{ errorMessage }}</p>
 
     <!-- USERS -->
     <div>
@@ -29,11 +30,11 @@
         :data="users"
         :columns="columns"
         empty="No users found"
-        class="border border-default rounded-lg overflow-hidden"
+        class="overflow-hidden rounded-lg border border-accented bg-elevated shadow-lg"
         :ui="{
           thead: 'bg-elevated',
           th: 'text-highlighted font-semibold',
-          td: 'text-black',
+          td: 'bg-default text-default',
         }">
         <template #actions-cell="{ row }">
           <UButton type="button" color="primary" @click="viewUser(row.original.id)">View</UButton>
