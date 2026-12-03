@@ -1,6 +1,6 @@
 <template>
   <UCard
-    title="Company Config"
+    title="Company Configuration"
     variant="foyer"
     :ui="{
       root: 'flex h-full flex-col',
