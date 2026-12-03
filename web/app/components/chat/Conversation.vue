@@ -64,7 +64,7 @@
     </UScrollArea>
 
     <template #footer>
-      <UForm @submit="send" class="flex w-full shrink-0">
+      <UForm @submit="send" class="flex w-full shrink-0 gap-2">
         <UInput
           :id="messageInputId"
           v-model="text"
