@@ -29,7 +29,9 @@ services:
       - user-db-net
 
   game-db:
-    image: postgres:16.16
+    build:
+      context: ./db
+      dockerfile: game/Dockerfile
     environment:
       POSTGRES_USER: ${GAME_DB_USER}
       POSTGRES_PASSWORD_FILE: /run/secrets/game_db_password
