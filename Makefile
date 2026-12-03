@@ -197,4 +197,4 @@ trust-cert: caddy-cert
 
 # Just in case runtime has issues with cached data
 flush-redis:
-	docker compose exec -T redis sh -c 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli FLUSHDB'
+	docker compose exec -T redis sh -c 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli FLUSHDB'

@@ -9,6 +9,8 @@ import { asUser, HttpError, installNitroGlobals, loadRoute, makeEvent, mocks, re
 
 const secret = 'unit-test-token-secret'
 const key = new TextEncoder().encode(secret)
+const userKey = new TextEncoder().encode('unit-test-user-token-secret')
+const gameKey = new TextEncoder().encode('unit-test-game-token-secret')
 const fetchMock = Object.assign(vi.fn(), { raw: vi.fn() })
 
 beforeAll(() => {
@@ -20,7 +22,7 @@ beforeEach(() => {
   resetMocks()
   fetchMock.mockReset()
   fetchMock.raw.mockReset()
-  mocks.runtimeConfig = { tokenSecret: secret, userServiceUrl: 'http://user:4000', gameServiceUrl: 'http://game:8000' }
+  mocks.runtimeConfig = { tokenSecret: secret, userTokenSecret: 'unit-test-user-token-secret', gameTokenSecret: 'unit-test-game-token-secret', userServiceUrl: 'http://user:4000', gameServiceUrl: 'http://game:8000' }
 })
 
 afterEach(() => {
@@ -35,7 +37,7 @@ describe('callGameService', () => {
     const [url, options] = fetchMock.mock.calls[0]!
     expect(url).toBe('http://game:8000/api/game/ABC123')
     expect(options.headers).not.toHaveProperty('user-id')
-    const { payload } = await jwtVerify(options.headers.authorization.slice('Bearer '.length), key, { issuer: 'web', audience: 'game' })
+    const { payload } = await jwtVerify(options.headers.authorization.slice('Bearer '.length), gameKey, { issuer: 'web', audience: 'game' })
     expect(payload.sub).toBe('7')
     expect(payload.exp! - payload.iat!).toBeLessThanOrEqual(60)
   })
@@ -45,20 +47,28 @@ describe('callGameService', () => {
     await callGameService('/api/game/ABC123', { method: 'GET', userId: 7 })
     const token = fetchMock.mock.calls[0]![1].headers.authorization.slice('Bearer '.length)
 
-    await expect(jwtVerify(token, key, { issuer: 'web', audience: 'user' })).rejects.toThrow()
+    await expect(jwtVerify(token, gameKey, { issuer: 'web', audience: 'user' })).rejects.toThrow()
+  })
+
+  it('is not signed with the user service secret', async () => {
+    fetchMock.mockResolvedValue({})
+    await callGameService('/api/game/ABC123', { method: 'GET', userId: 7 })
+    const token = fetchMock.mock.calls[0]![1].headers.authorization.slice('Bearer '.length)
+
+    await expect(jwtVerify(token, userKey)).rejects.toThrow()
   })
 })
 
 describe('service token', () => {
   it('identifies the user for the user service', async () => {
-    const { payload, protectedHeader } = await jwtVerify(await signServiceToken(7), key, { issuer: 'web', audience: 'user' })
+    const { payload, protectedHeader } = await jwtVerify(await signServiceToken(7), userKey, { issuer: 'web', audience: 'user' })
 
     expect(protectedHeader.alg).toBe('HS256')
     expect(payload.sub).toBe('7')
   })
 
   it('is valid for at most a minute', async () => {
-    const { payload } = await jwtVerify(await signServiceToken('7'), key)
+    const { payload } = await jwtVerify(await signServiceToken('7'), userKey)
 
     expect(payload.exp! - payload.iat!).toBe(60)
   })
@@ -93,7 +103,7 @@ describe('callUserService', () => {
 
     const header = fetchMock.mock.calls[0]![1].headers.authorization as string
     expect(header).toMatch(/^Bearer /)
-    const { payload } = await jwtVerify(header.slice('Bearer '.length), key, { issuer: 'web', audience: 'user' })
+    const { payload } = await jwtVerify(header.slice('Bearer '.length), userKey, { issuer: 'web', audience: 'user' })
     expect(payload.sub).toBe('7')
   })
 
@@ -102,7 +112,7 @@ describe('callUserService', () => {
     await callUserService('/internal/register', { body: {} })
 
     const header = fetchMock.mock.calls[0]![1].headers.authorization as string
-    const { payload } = await jwtVerify(header.slice('Bearer '.length), key, { issuer: 'web', audience: 'user' })
+    const { payload } = await jwtVerify(header.slice('Bearer '.length), userKey, { issuer: 'web', audience: 'user' })
     expect(payload.sub).toBe('service')
   })
 

@@ -1,5 +1,9 @@
 ## 1. Create env variables (check .env.example)
 
+`setup.sh` fills in `.env` for you. If you maintain it by hand, note that `USER_TOKEN_SECRET` and `GAME_TOKEN_SECRET` are separate signing secrets (the web service holds both, the user and game services only their own), next to `TOKEN_SECRET` for the WebSocket tickets.
+
+Passwords and keys from `.env` (database, Redis, token secrets, session password, OAuth secret and key, admin password) reach the containers as Docker secrets: files under `/run/secrets`, not environment variables, so they do not show up in `docker inspect`. They are declared at the bottom of `docker-compose.yml`; the Node images turn them into environment variables at start with `docker/secrets-entrypoint.sh`. Connection URLs use `<secret:name>` placeholders for the same reason. To add a secret: declare it under `secrets:`, list it on the service, and pass `NAME_FILE: /run/secrets/<name>` (or use a placeholder in a URL).
+
 ## 2. make dev
 
 The site is served over HTTPS at `https://localhost` by the `caddy` service (the only published ports are 80 and 443; 80 redirects to HTTPS). Caddy signs the certificate with its own local CA, so the browser warns until you trust it. To trust it in Chrome/Chromium on Linux, start the stack and run (works for both the `caddy` and the dev `caddy-dev` service):
