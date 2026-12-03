@@ -72,8 +72,14 @@ logs:
 # # 	bash ./setup.sh --if-needed
 # 	@docker compose up -d --build web caddy && \
 # 		printf '\n\n\033[0;36mProduction site: https://localhost\033[0m\n'
-prod: stop
+prod:
+	@if [ ! -f .env ]; then \
+		printf '\033[0;35mMissing root .env. Copy .env.example to .env and enter your values before running make prod.\033[0m\n' >&2; \
+		exit 1; \
+	fi
+	$(MAKE) stop
 	@docker compose up -d --build web caddy && \
+	$(MAKE) trust-cert && \
 	set -a && . ./.env && set +a && \
 	printf '\n\n\033[0;36mProduction site: https://%s%s\033[0m\n' \
 		"$${SITE_ADDRESS:-localhost}" \
@@ -187,7 +193,7 @@ test-user-service:
 # Requires TEST_AUTH_USERNAME and TEST_AUTH_PASSWORD for an existing test user.
 # This target intentionally stops and starts the development Compose stack.
 test-auth-restart:
-	bash web/test/e2e/auth-session-restart.sh
+	@bash web/test/e2e/auth-session-restart.sh
 
 # Export Caddy's local root CA (from whichever caddy service is running) to import into the browser
 caddy-cert:
@@ -198,7 +204,7 @@ caddy-cert:
 
 # Export the root CA and trust it in Chrome/Chromium (NSS database). Repeat after the caddy_data volume was recreated.
 trust-cert: caddy-cert
-	bash caddy/trust-cert.sh ./caddy-root.crt
+	@bash caddy/trust-cert.sh ./caddy-root.crt
 
 # Just in case runtime has issues with cached data
 flush-redis:
