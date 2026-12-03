@@ -8,10 +8,10 @@
 # The last-admin lock needs a second admin, so it is not covered here.
 #
 # Usage: ADMIN_USER=<name> ADMIN_PASSWORD=<password> ./tests/admin/admin_smoke_test.sh
-# Env:   BASE_URL (default http://localhost:3000), ADMIN_USER and ADMIN_PASSWORD (required)
+# Env:   BASE_URL (default https://localhost), ADMIN_USER and ADMIN_PASSWORD (required)
 set -uo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:3000}"
+BASE_URL="${BASE_URL:-https://localhost}"
 : "${ADMIN_USER:?Set ADMIN_USER to an existing admin account}"
 : "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD to the password of ADMIN_USER}"
 
@@ -45,7 +45,7 @@ abort() {
 call() {
   local jar="$1" method="$2" path="$3" body="${4:-}"
   local response
-  response=$(curl -s -b "$jar" -c "$jar" -w '\n%{http_code}' \
+  response=$(curl -sk -b "$jar" -c "$jar" -w '\n%{http_code}' \
     -X "$method" "$BASE_URL$path" \
     -H 'Content-Type: application/json' \
     -d "$body")
@@ -68,7 +68,7 @@ check() {
 echo "== Admin smoke test against $BASE_URL =="
 
 # 1. Admin login. The account must be an admin without 2FA.
-call "$ADMIN_JAR" POST /api/auth/login "$(jq -cn --arg u "$ADMIN_USER" --arg p "$ADMIN_PASSWORD" '{username: $u, password: $p}')"
+call "$ADMIN_JAR" POST /api/auth/login "$(jq -cn --arg u "$ADMIN_USER" --arg p "$ADMIN_PASSWORD" '{login: $u, password: $p}')"
 check "admin login" 200
 if [[ "$(jq -r '.totpRequired // false' <<<"$BODY")" == "true" ]]; then
   abort "admin account has 2FA enabled, use one without it"
@@ -81,7 +81,7 @@ ADMIN_ID="$(jq -r '.user.id' <<<"$BODY")"
 # 2. Create a normal user to test the guard and the update/delete paths
 call "$USER_JAR" POST /api/auth/register "$(jq -cn --arg n "$TEST_USER" --arg e "$TEST_USER@mail.com" --arg p "$TEST_PASSWORD" '{name: $n, email: $e, password: $p}')"
 check "register test user" 200
-call "$USER_JAR" POST /api/auth/login "$(jq -cn --arg u "$TEST_USER" --arg p "$TEST_PASSWORD" '{username: $u, password: $p}')"
+call "$USER_JAR" POST /api/auth/login "$(jq -cn --arg u "$TEST_USER" --arg p "$TEST_PASSWORD" '{login: $u, password: $p}')"
 check "login test user" 200
 
 # 3. A normal user must not reach the admin list (BFF returns 401 for non-admins)

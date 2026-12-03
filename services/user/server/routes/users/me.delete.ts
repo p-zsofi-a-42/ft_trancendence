@@ -9,6 +9,6 @@ export default defineEventHandler(async (event) => {
   }
 
   const { password, totpCode } = await readJsonBody(event);
-  await deleteOwnAccount(userId, password, totpCode);
+  await deleteOwnAccount(event, userId, password, totpCode);
   return { message: 'Account deleted' };
 });

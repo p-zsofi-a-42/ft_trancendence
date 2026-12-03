@@ -31,6 +31,7 @@ const props = defineProps<{
 const playerUsers = computed(() =>
   props.players.map((player) => ({
     ...player.user,
+    id: String(player.user.id),
     companyId: player.id,
   })),
 );

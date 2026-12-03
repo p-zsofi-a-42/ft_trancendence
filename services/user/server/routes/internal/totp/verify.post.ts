@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 409)
     return { message: 'TOTP is not enabled for this user' }
   }
-  if (!verifyTotpCode(user.totpSecret, code)) {
+  if (!(await checkTotpCode(event, user.id, user.totpSecret, code))) {
     setResponseStatus(event, 401)
     return { message: 'Invalid TOTP code' }
   }

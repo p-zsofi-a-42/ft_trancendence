@@ -39,7 +39,7 @@ export function usePresence() {
   function handle(raw: string) {
     const msg = JSON.parse(raw) as PresenceMessage
     if (msg.type === 'friends') {
-      refreshNuxtData(['friends-list', 'blocked-list'])
+      refreshNuxtData(['friends-list', 'blocked-list', 'social-activity'])
     } else if (msg.type === 'chats') {
       refreshNuxtData('chats-unread')
     } else if (msg.type === 'snapshot') {

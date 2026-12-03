@@ -48,7 +48,9 @@ const providers = [
 
 const schema = z
   .object({
-    name: z.string().trim().min(4, "Name is required"),
+    name: z.string().trim().min(4, "Name is required")
+      .max(39, "Name must be at most 39 characters")
+      .regex(/^[A-Za-z0-9_-]+$/, "Use letters, numbers, _ and - only"),
     email: z.string().trim().min(1, "Email is required").email("Invalid email"),
     password: z
       .string("Password is required")
@@ -79,13 +81,17 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       method: "POST",
       body: { name, email, password },
     });
+    toast.add({
+      title: "Registration successful",
+      color: "success"
+    });
     await navigateTo("/login");
   } catch (err) {
     const message =
       (err as { data?: { message?: string } }).data?.message ??
-      "Register failed";
+      "Registration failed";
 
-    toast.add({ title: "Register failed", description: message });
+    toast.add({ title: "Registration failed", description: message });
   } finally {
     loading.value = false;
   }

@@ -15,7 +15,11 @@
           @click="emit('close')"
         />
         <CustomUser :user="props.friendUser" class="mx-auto" />
-        <UButton icon="i-lucide-info" />
+        <UButton
+          icon="i-lucide-info"
+          aria-label="View profile"
+          @click="viewProfile"
+        />
       </div>
     </template>
 
@@ -36,7 +40,20 @@
             "
           >
             <p class="whitespace-pre-wrap wrap-anywhere">
-              {{ message.body }}
+              <template
+                v-for="(segment, index) in parseFoyerInvite(message.body)"
+                :key="index"
+              >
+                <NuxtLink
+                  v-if="segment.type === 'invite'"
+                  :to="`/join/${segment.code}`"
+                  class="font-bold underline"
+                  title="Join this foyer"
+                >
+                  {{ segment.code }}
+                </NuxtLink>
+                <template v-else>{{ segment.text }}</template>
+              </template>
             </p>
             <time class="text-xs">{{
               new Date(message.created_at).toLocaleTimeString()
@@ -78,6 +95,10 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 
 const { user } = useUserSession();
+
+function viewProfile() {
+  return navigateTo(`/profile/${props.friendUser.id}`);
+}
 
 const { data, error } = await useFetch<ChatMessage[]>(
   () => `/api/chats/${props.conversationId}/messages`,
@@ -219,6 +240,7 @@ async function send() {
     }, 0);
   }
 }
+
 </script>
 
 <style scoped lang="css">

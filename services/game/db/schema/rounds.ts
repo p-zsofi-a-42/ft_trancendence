@@ -9,6 +9,7 @@ export const rounds = pgTable("rounds", {
 	gameId: bigint("game_id", { mode: "number" }).notNull().references(() => games.id),
 	index: smallint().notNull(),
 	endsAt: timestamp("ends_at").notNull(),
+	pausedAt: timestamp("paused_at"),
 	status: roundStatusEnum().notNull().default("ongoing"),
 }, (t) => [
 	check("check_index", sql`${t.index} >= 0`),

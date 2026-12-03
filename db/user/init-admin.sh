@@ -18,6 +18,11 @@ make_scrypt_hash() {
   printf '$scrypt$n=16384,r=8,p=1$%s$%s' "$(hex_to_b64 "$salt_hex")" "$(hex_to_b64 "$hash_hex")"
 }
 
+# The admin password arrives as a Docker secret file (ADMIN_PASSWORD_FILE).
+if [ -z "${ADMIN_PASSWORD:-}" ] && [ -f "${ADMIN_PASSWORD_FILE:-}" ]; then
+  ADMIN_PASSWORD=$(cat "$ADMIN_PASSWORD_FILE")
+fi
+
 if [ -z "${ADMIN_PASSWORD:-}" ] || [ -z "${ADMIN_EMAIL:-}" ]; then
   echo "init-admin: ADMIN_EMAIL and ADMIN_PASSWORD are not both set, skipping admin creation" >&2
 else
