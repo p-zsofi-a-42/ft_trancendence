@@ -162,7 +162,7 @@ const loggedOutItems: DropdownMenuItem[] = [
 ];
 
 useHead({
-  title: "The Beer Game",
+  title: "SimConomy",
 });
 
 /* Dark/Light mode*/
