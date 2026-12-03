@@ -1,29 +1,32 @@
 import { SignJWT } from 'jose'
 
 // Short-lived token that tells the user service which user the request is for.
-export async function signServiceToken(userId: number | string) {
+// Without a user id (login, registration) the token only proves the call comes from the web service.
+export async function signServiceToken(userId?: number | string) {
 	return new SignJWT({})
 		.setProtectedHeader({ alg: 'HS256' })
-		.setSubject(String(userId))
+		.setSubject(userId === undefined ? 'service' : String(userId))
 		.setIssuer('web')
 		.setAudience('user')
 		.setIssuedAt()
 		.setExpirationTime('60s')
-		.sign(new TextEncoder().encode(useRuntimeConfig().tokenSecret))
+		.sign(new TextEncoder().encode(useRuntimeConfig().userTokenSecret))
 }
 
 // Calls the user service with the appropriate authorization header.
 // 1. path: the endpoint path to call on the user service.
-// 2. options: an object containing optional method, body, and userId.
+// 2. options: an object containing optional method, body, userId and clientIp.
+//    clientIp is the end user's address; the user service uses it to rate limit logins.
 // 3. Returns a Promise resolving to the response of type T.
 export async function callUserService<T>(
   path: string,
-  options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: Record<string, unknown>; userId?: number } = {},
+  options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: Record<string, unknown>; userId?: number | string; clientIp?: string } = {},
 ): Promise<T> {
-	const headers: Record<string, string> = {}
-	if (options.userId !== undefined) {
-		headers.authorization = `Bearer ${await signServiceToken(options.userId)}`
+	const headers: Record<string, string> = {
+		authorization: `Bearer ${await signServiceToken(options.userId)}`,
 	}
+	if (options.clientIp)
+		headers['x-client-ip'] = options.clientIp
 	try {
 		// Call the user service with the given path and options
 		const res: unknown = await $fetch(`${useRuntimeConfig().userServiceUrl}${path}`, {

@@ -57,9 +57,10 @@ it on consumption.
 
 ### Logging in with 2FA enabled
 
-1. `POST /api/auth/login` (email + password) succeeds, but since
+1. `POST /api/auth/login` (email or username + password) succeeds, but since
    `totp_enabled` is true, **no full session is created**. Instead, a
-   server-only, encrypted session field `secure.pendingTotpUserId` is set, and
+   server-only, encrypted session field `secure.pendingTotpUserId` is set (with
+   `secure.pendingTotpAt`; the pending state expires after 5 minutes), and
    the response carries `totpRequired: true`.
 2. The FE shows a code-entry prompt instead of navigating to the app ("Enter
    the 6-digit code..." with a "use a recovery code instead" fallback).
@@ -70,11 +71,27 @@ it on consumption.
 4. Any route gated by `requireUserSession` naturally rejects requests in
    between steps 1 and 3, since `session.user` isn't set yet.
 
-### Disabling 2FA
+### Brute-force protection
 
-Clears `totp_secret`, sets `totp_enabled` back to `false`. (Re-authentication
-before disabling, e.g. requiring the current password or a TOTP code, is a
-known gap — see Security notes below.)
+- TOTP codes and recovery codes share one failure counter per user in Redis
+  (`rl:totp:<id>`): after 5 failures within 5 minutes the user service answers
+  `429` with `Retry-After`, also for the correct code, and the BFF drops the
+  pending login. A correct code resets the counter.
+- A TOTP time step is accepted only once per user (`totp:used:<id>:<step>` in
+  Redis), so a captured code cannot be replayed within its ±30s window.
+- Recovery codes are claimed with `UPDATE ... WHERE used_at IS NULL`, so two
+  simultaneous requests cannot both use the same code.
+- Password logins are limited too (10 failures per account and 50 per client
+  address in 15 minutes).
+
+### Setting up and disabling 2FA
+
+`setup` needs the account password (accounts without a password, such as OAuth
+only accounts, are exempt). `disable` needs the password (if the account has
+one) **and** a current TOTP code or an unused recovery code, so a stolen
+session cannot silently remove or replace the second factor. Disabling clears
+`totp_secret`, sets `totp_enabled` back to `false` and deletes the recovery
+codes. The failures count towards the same 5-attempt limit.
 
 ## Request flow (BE ⇄ BFF ⇄ FE)
 
@@ -123,11 +140,15 @@ etc.).
 
 - `tests/totp/totp_smoke_test.sh` — automated E2E regression test covering
   register → setup → enable → logout → login (2FA) → verify → profile →
-  recovery code → disable, against the running BFF (`localhost:3000`). Run it
-  any time with:
+  recovery code → disable (with and without the required password and code),
+  against the running BFF (`https://localhost`). It waits for the next 30 second
+  step in the middle, so it takes about 30 seconds. Run it any time with:
   ```bash
   ./tests/totp/totp_smoke_test.sh
   ```
+- The user service tests (`make test-user-service`) cover rate limiting,
+  replay protection, concurrent recovery code use and the re-authentication
+  for `setup` and `disable`.
 - `tests/totp/totp_code.mjs` — dependency-free RFC 6238 code generator, used
   by the smoke test and for manual testing:
   ```bash
@@ -139,8 +160,9 @@ etc.).
 
 ## Known gaps / deferred work
 
-- No rate limiting on `verify`/`recovery` attempts.
-- No re-authentication (password or TOTP) required before `disable`.
-- No confirmation step before disabling 2FA in the FE (intentionally deferred).
+- Rate limits are per account / per client address. An attacker who knows a username can lock that account out
+  for the window; that is the usual trade-off.
+- `enable` does not ask for the password again: it can only confirm the secret that the password-protected
+  `setup` created.
 - `TwoFactAuth.vue` is temporarily mounted on `pages/profile.vue`;.
 

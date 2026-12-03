@@ -4,7 +4,9 @@ import z from "zod";
 import { eq, and, sql } from "drizzle-orm";
 import { db, games, companies, rounds, roundResults } from "@utils/db";
 import { publish } from "@utils/redis";
-import type { Game } from "@utils/db";
+import type { Game } from "@utils/types";
+import { DEFAULTS } from "@core/params";
+import { getUserId } from "@utils/user";
 
 const validParams = z.object({
   code: z.string().min(6).max(12),
@@ -15,11 +17,7 @@ export default defineHandler(async (event) => {
   let game: Game;
 
   try {
-    const userId = z.coerce
-      .number()
-      .int()
-      .positive()
-      .parse(event.req.headers.get("user-id"));
+    const userId = getUserId(event);
 
     game = await db.transaction(async (tx) => {
       // 1. set game status to "ongoing"
@@ -50,25 +48,42 @@ export default defineHandler(async (event) => {
         .select()
         .from(companies)
         .where(eq(companies.gameId, startedGame.id));
+
+      // Check if number of players are correct
       if (comps.length !== startedGame.nPlayers) {
         throw new HTTPError({
           statusMessage: `game requires exactly ${startedGame.nPlayers} players; currently has ${comps.length}`,
           status: 400,
         });
       }
+
+      // Check if every player is ready
+      if (
+        comps.some(
+          (company) =>
+            company.userId !== startedGame.creatorId && !company.ready,
+        )
+      ) {
+        throw new HTTPError({
+          status: 409,
+          statusMessage:
+            "All non-owner players must be ready before the game can start",
+        });
+      }
+
       await tx.insert(roundResults).values(
-        /* TODO: remove hard coded start parameters, store them some place more accessable instead */
         comps.map((c) => ({
           gameId: startedGame.id,
           roundId: round.id,
           companyId: c.id,
           capital: startedGame.seedCapital,
-          customers: 0,
-          quality: 20,
-          nDevelopers: 2,
-          nSalespeople: 2,
-          price: 1000,
-          ownership: 100,
+          customers: DEFAULTS.CUSTOMERS,
+          quality: DEFAULTS.QUALITY,
+          nDevelopers: DEFAULTS.DEVS,
+          nSalespeople: DEFAULTS.SALP,
+          nSupport: DEFAULTS.SUPP,
+          price: DEFAULTS.PRICE,
+          ownership: DEFAULTS.OWNERSHIP,
         })),
       );
       return startedGame;

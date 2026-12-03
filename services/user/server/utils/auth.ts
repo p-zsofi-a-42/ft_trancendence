@@ -19,9 +19,23 @@ export async function getServiceUserId(event: H3Event): Promise<number | null> {
       audience: 'user',
       algorithms: ['HS256'],
     })
-    return Number(payload.sub)
+    const id = Number(payload.sub)
+    return Number.isSafeInteger(id) && id > 0 ? id : null
   } catch {
     return null
+  }
+}
+
+// True if the request carries a valid service token, whether or not it is bound to a user.
+// Used by the routes that run before a user exists (login, register, OAuth).
+export async function hasServiceToken(event: H3Event): Promise<boolean> {
+  const header = getHeader(event, 'authorization') ?? ''
+  const token = header.startsWith('Bearer ') ? header.slice(7) : ''
+  try {
+    await jwtVerify(token, secret, { issuer: 'web', audience: 'user', algorithms: ['HS256'] })
+    return true
+  } catch {
+    return false
   }
 }
 

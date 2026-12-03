@@ -1,7 +1,7 @@
 /**
  * callback has to finish a login that started in login.get.ts
  * Provider redirects us with:
-    On success: http://localhost:3000/api/auth/oauth/callback?code=<one-time code>&state=<state>
+    On success: https://localhost/api/auth/oauth/callback?code=<one-time code>&state=<state>
     On denial: ...callback?error=access_denied&state=<state>
 */
 import { timingSafeEqual } from "node:crypto";
@@ -117,7 +117,7 @@ export default defineEventHandler(async (event) => {
 
   // Same as login.post.ts: no full session yet, only the pending marker that verify/recovery consume
   if (totpRequired) {
-    await setUserSession(event, { secure: { pendingTotpUserId: user.id } });
+    await startPendingTotp(event, user.id);
     return sendRedirect(event, "/login?totp=required", 302);
   }
 

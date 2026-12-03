@@ -13,3 +13,4 @@ secrets
 .setup-complete
 .venv/
 .vscode/
+caddy-root.crt

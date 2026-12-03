@@ -4,6 +4,10 @@ import { and, eq } from 'drizzle-orm'
 // Finds the local user linked to a provider identity and stores the encrypted tokens.
 // Returns 404 when no account is linked; the web service must not log in in that case.
 export default defineEventHandler(async (event) => {
+  if (!(await hasServiceToken(event))) {
+    setResponseStatus(event, 401)
+    return { message: 'Unauthorized' }
+  }
   const { provider, providerUserId, accessTokenEnc, refreshTokenEnc, accessTokenExpiresAt } = await readJsonBody(event)
   const expiresAt = typeof accessTokenExpiresAt === 'string' ? new Date(accessTokenExpiresAt) : null
   if (typeof provider !== 'string' || !provider

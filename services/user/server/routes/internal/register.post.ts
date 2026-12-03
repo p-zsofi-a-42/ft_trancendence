@@ -1,5 +1,6 @@
 // Route for user registration
-
+import {normalizeEmail, normalizeName, isValidPassword } from '../../utils/validation'
+import { hasServiceToken } from '../../utils/auth'
 /**
  * Reads Json body (name, email, password) from the request.
  * Validates the input and ensures the username is unique.
@@ -7,25 +8,18 @@
  * Returns a success message and the created user's information.
  */
 export default defineEventHandler(async (event) => {
+  if (!(await hasServiceToken(event))) {
+    setResponseStatus(event, 401)
+    return { message: 'Unauthorized' }
+  }
   const { name, email, password } = await readJsonBody(event)
-  if (typeof name !== 'string' || !name || name.includes('@')
-    || (!email && typeof email !== 'string')
-    || typeof password !== 'string' || !password)
+  const normalizedName = normalizeName(name)
+  // Password accounts need an email (database constraint users_password_requires_email)
+  const normalizedEmail = normalizeEmail(email)
+  if (normalizedName === null || !isValidPassword(password) || normalizedEmail === null)
   {
     setResponseStatus(event, 400)
     return { message: 'Invalid registration data' }
-  }
-  // Normalize the username to lowercase for consistent uniqueness checks,
-  const normalizedName = name.toLowerCase()
-  // Determine if a valid email was provided and normalize it if so
-  let normalizedEmail: string | null = null
-  if (email && (typeof email !== 'string' || !email.includes('@') || email.trim() === '')) {
-    setResponseStatus(event, 400)
-    return { message: 'Invalid email' }
-  }
-  const hasEmail = email && typeof email === 'string' && email.trim() !== ''
-  if (hasEmail) {
-    normalizedEmail = email.toLowerCase().trim()
   }
   // Hash the password for secure storage
   const passwordHash = await passwordHasher.make(password)
@@ -49,7 +43,7 @@ export default defineEventHandler(async (event) => {
         setResponseStatus(event, 409)
         return { message: 'Username already taken' }
       }
-      if (constraint === 'users_email_key') {
+      if (constraint === 'users_email_key' || constraint === 'users_email_lower_key') {
         setResponseStatus(event, 409)
         return { message: 'Email already taken' }
       }

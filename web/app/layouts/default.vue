@@ -12,7 +12,7 @@
       <template #left>
         <div class="flex flex-wrap items-center gap-2">
           <NuxtLink to="/" class="mr-4 text-lg font-[750]">
-            The Beer Game
+            SimConomy
           </NuxtLink>
 
           <UNavigationMenu
@@ -22,7 +22,15 @@
             :ui="{
               link: 'px-1 py-1 hover:font-bold',
             }"
-          />
+          >
+            <template #social-trailing>
+              <span
+                v-if="socialUnseen > 0"
+                class="size-2 rounded-full bg-error"
+                aria-label="New Social activity"
+              />
+            </template>
+          </UNavigationMenu>
         </div>
       </template>
 
@@ -83,29 +91,37 @@
 
 <script setup lang="ts">
 import type { DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
+import type { SocialActivity } from "#shared/types/friends";
 
 const { loggedIn, user } = useUserSession();
 // Initialize presence tracking based on user login state
 const presence = usePresence();
 
+// Friend events not yet seen on the Social page; fetched once a user is known
+const { data: socialActivity, refresh: refreshSocialActivity } =
+  useFetch<SocialActivity>("/api/social/activity", {
+    key: "social-activity",
+    default: () => ({ unseen: 0 }),
+    immediate: false,
+  });
+const socialUnseen = computed(() => socialActivity.value?.unseen ?? 0);
+
 watch(
   () => user.value?.id,
   (id) => {
     presence.stop();
-    if (id) presence.start();
+    if (id) {
+      presence.start();
+      refreshSocialActivity();
+    }
   },
   { immediate: true },
 );
-// watch(
-//   loggedIn,
-//   (isLoggedIn) => (isLoggedIn ? presence.start() : presence.stop()),
-//   { immediate: true },
-// );
 
 const navItems: NavigationMenuItem[] = [
   { label: "Home", to: "/" },
   { label: "Play", to: "/play" },
-  { label: "Social", to: "/social" },
+  { label: "Social", to: "/social", slot: "social" },
 ];
 
 const logout = async () => {

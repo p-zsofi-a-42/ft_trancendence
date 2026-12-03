@@ -2,6 +2,7 @@
  * Database schema definitions for the user service.
  */
 import { pgTable, bigint, text, timestamp, uuid, boolean, primaryKey, uniqueIndex, index } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
 
 export const users = pgTable('users', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
@@ -60,6 +61,14 @@ export const blocks = pgTable('blocks', {
   blockedId: bigint('blocked_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.blockerId, t.blockedId] })])
+
+export const socialEvents = pgTable('social_events', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: ['accepted', 'incoming'] }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  seenAt: timestamp('seen_at', { withTimezone: true }),
+}, (t) => [index('social_events_unseen_idx').on(t.userId).where(sql`seen_at IS NULL`)])
 
 export const conversations = pgTable('conversations', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),

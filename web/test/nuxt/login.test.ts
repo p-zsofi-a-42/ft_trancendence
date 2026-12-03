@@ -2,22 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import login from '../../app/pages/login.vue'
+import { expectAccessibleError } from '../helpers/forms'
 
 const usernameSelector = 'input[placeholder="Enter your username or email"]'
 const passwordSelector = 'input[placeholder="Enter your password"]'
-
-function expectAccessibleError(
-  wrapper: Awaited<ReturnType<typeof mountSuspended>>,
-  selector: string,
-  message: string,
-) {
-  const input = wrapper.get(selector)
-  expect(input.attributes('aria-invalid')).toBe('true')
-
-  const errorId = input.attributes('aria-describedby')
-  expect(errorId).toBeTruthy()
-  expect(wrapper.get(`#${errorId}`).text()).toContain(message)
-}
 
 describe('Login page', () => {
   it('associates labels with the username or email and password controls', async () => {

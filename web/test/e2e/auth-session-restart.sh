@@ -4,7 +4,7 @@ set -Eeuo pipefail
 : "${TEST_AUTH_USERNAME:?Set TEST_AUTH_USERNAME to a test account without 2FA}"
 : "${TEST_AUTH_PASSWORD:?Set TEST_AUTH_PASSWORD to that account's password}"
 
-base_url="${TEST_AUTH_BASE_URL:-http://127.0.0.1:3000}"
+base_url="${TEST_AUTH_BASE_URL:-https://localhost}"
 cookie_jar="$(mktemp)"
 profile_body="$(mktemp)"
 stack_down=0
@@ -25,12 +25,12 @@ payload="$(docker compose run --rm -T --no-deps \
   web-tester node -e \
   'process.stdout.write(JSON.stringify({ login: process.env.TEST_AUTH_USERNAME, password: process.env.TEST_AUTH_PASSWORD }))')"
 
-curl -fsS -o /dev/null -c "$cookie_jar" \
+curl -fksS -o /dev/null -c "$cookie_jar" \
   -H 'Content-Type: application/json' \
   --data-binary "$payload" \
   "$base_url/api/auth/login"
 
-if ! curl -fsS -b "$cookie_jar" -o "$profile_body" "$base_url/api/auth/profile"; then
+if ! curl -fksS -b "$cookie_jar" -o "$profile_body" "$base_url/api/auth/profile"; then
   echo "Login did not create an authenticated session; use a valid test account without 2FA." >&2
   exit 1
 fi
@@ -41,7 +41,7 @@ make dev
 stack_down=0
 
 attempt=0
-until curl -fsS -b "$cookie_jar" -o "$profile_body" "$base_url/api/auth/profile"; do
+until curl -fksS -b "$cookie_jar" -o "$profile_body" "$base_url/api/auth/profile"; do
   attempt=$((attempt + 1))
   if (( attempt >= 60 )); then
     echo "The profile endpoint did not become available after make dev." >&2

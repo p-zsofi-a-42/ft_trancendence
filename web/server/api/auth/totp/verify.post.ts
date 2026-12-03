@@ -1,22 +1,21 @@
 // Second step of login when 2FA is enabled: verifies the TOTP code against the
 // pending-auth user from login.post.ts, then promotes the session to fully logged in.
 export default defineEventHandler(async (event) => {
-  const { secure } = await getUserSession(event)
-  const pendingUserId = secure?.pendingTotpUserId
+  const pendingUserId = await getPendingTotpUserId(event)
   if (!pendingUserId) {
     setResponseStatus(event, 401)
     return { message: 'No pending TOTP verification' }
   }
 
   const { code } = await readBody(event)
-  await callUserService('/internal/totp/verify', {
+  await checkPendingTotp(event, () => callUserService('/internal/totp/verify', {
     body: { code },
-    userId: Number(pendingUserId),
-  })
+    userId: pendingUserId,
+  }))
 
   const user = await callUserService<{ id: string; name: string; email: string; role: 'user' | 'admin' }>(
     '/users/me',
-    { method: 'GET', userId: Number(pendingUserId) },
+    { method: 'GET', userId: pendingUserId },
   )
 
   // Replaces the whole session (clears secure.pendingTotpUserId), sets the real `user`.
