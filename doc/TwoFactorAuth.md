@@ -141,7 +141,7 @@ etc.).
 - `tests/totp/totp_smoke_test.sh` — automated E2E regression test covering
   register → setup → enable → logout → login (2FA) → verify → profile →
   recovery code → disable (with and without the required password and code),
-  against the running BFF (`localhost:3000`). It waits for the next 30 second
+  against the running BFF (`https://localhost`). It waits for the next 30 second
   step in the middle, so it takes about 30 seconds. Run it any time with:
   ```bash
   ./tests/totp/totp_smoke_test.sh

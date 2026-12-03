@@ -7,7 +7,7 @@
 	no-cache-rebuild \
 	clean-cache \
 	reset-all-data init-db  \
-	flush-redis \
+	flush-redis caddy-cert trust-cert \
 	test test-auth-restart test-user-service \
 	help
 
@@ -31,7 +31,9 @@ help:
 		"init-db"           "Initialize database schemas" \
 		"reset-all-data"    "Delete persistent application data and reinitialize databases" \
 		"clean-cache"       "Remove disposable dependency volumes" \
-		"flush-redis"       "Clear Redis database cache"
+		"flush-redis"       "Clear Redis database cache" \
+		"caddy-cert"        "Export Caddy's root CA (caddy-root.crt)" \
+		"trust-cert"        "Export and trust Caddy's root CA in Chrome (redo after a volume reset)"
 
 	@printf '\033[1;36mTesting\033[0m\n'
 	@printf '  \033[2;37m%-24s\033[0m %s\n' \
@@ -56,11 +58,11 @@ help:
 
 # Development
 dev: stop-prod
-	docker compose --profile dev up -d --build web-dev
+	docker compose --profile dev up -d --build web-dev caddy-dev
 
 dev-view: stop-prod
 	bash ./setup.sh --if-needed
-	docker compose --profile dev run --service-ports --rm --build web-dev
+	docker compose --profile dev up --build web-dev caddy-dev
 
 # Logs
 logs:
@@ -68,9 +70,9 @@ logs:
 
 # Production
 prod: stop
-	bash ./setup.sh --if-needed
-	@docker compose up -d --build web && \
-		printf '\n\n\033[0;36mProduction site: http://localhost:3000\033[0m\n'
+# 	bash ./setup.sh --if-needed
+	@docker compose up -d --build web caddy && \
+		printf '\n\n\033[0;36mProduction site: https://localhost\033[0m\n'
 
 # Stop / Down
 stop:
@@ -85,18 +87,18 @@ down:
 
 # Restart existing containers without build, dev version restarts with dev-view version
 restart: stop
-	docker compose --profile dev run --service-ports --rm web-dev
+	docker compose --profile dev up web-dev caddy-dev
 	
 restart-prod: stop-prod
-	docker compose up web
+	docker compose up web caddy
 
 # ---------Rebuilds-------------
 # Normal rebuild: stops containers and recreates them, but keeps every named volume
 rebuild: stop-prod
-	docker compose --profile dev up -d --build --force-recreate web-dev
+	docker compose --profile dev up -d --build --force-recreate web-dev caddy-dev
 
 rebuild-prod: stop
-	docker compose up -d --build --force-recreate web
+	docker compose up -d --build --force-recreate web caddy
 
 # Clean dependency volumes and rebuild
 clean-rebuild: stop
@@ -120,13 +122,13 @@ full-rebuild-prod:
 no-cache-rebuild: stop
 	$(MAKE) clean-cache
 	docker compose --profile dev build --no-cache web-dev
-	docker compose --profile dev up -d --force-recreate web-dev
+	docker compose --profile dev up -d --force-recreate web-dev caddy-dev
 	$(MAKE) restart
 
 no-cache-rebuild-prod: stop-prod
 	$(MAKE) clean-cache
 	docker compose build --no-cache web
-	docker compose up -d --force-recreate web
+	docker compose up -d --force-recreate web caddy
 	$(MAKE) restart
 
 # ---------Helpers-------------
@@ -181,6 +183,17 @@ test-user-service:
 # This target intentionally stops and starts the development Compose stack.
 test-auth-restart:
 	bash web/test/e2e/auth-session-restart.sh
+
+# Export Caddy's local root CA (from whichever caddy service is running) to import into the browser
+caddy-cert:
+	@svc=$$(docker compose --profile dev ps --services --status running | grep '^caddy' | head -n 1); \
+	if [ -z "$$svc" ]; then echo "No caddy service is running: start the stack first." >&2; exit 1; fi; \
+	docker compose --profile dev cp $$svc:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt && \
+		printf '\033[0;36mRoot CA written to ./caddy-root.crt\033[0m\n'
+
+# Export the root CA and trust it in Chrome/Chromium (NSS database). Repeat after the caddy_data volume was recreated.
+trust-cert: caddy-cert
+	bash caddy/trust-cert.sh ./caddy-root.crt
 
 # Just in case runtime has issues with cached data
 flush-redis:

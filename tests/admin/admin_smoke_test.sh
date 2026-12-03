@@ -8,10 +8,10 @@
 # The last-admin lock needs a second admin, so it is not covered here.
 #
 # Usage: ADMIN_USER=<name> ADMIN_PASSWORD=<password> ./tests/admin/admin_smoke_test.sh
-# Env:   BASE_URL (default http://localhost:3000), ADMIN_USER and ADMIN_PASSWORD (required)
+# Env:   BASE_URL (default https://localhost), ADMIN_USER and ADMIN_PASSWORD (required)
 set -uo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:3000}"
+BASE_URL="${BASE_URL:-https://localhost}"
 : "${ADMIN_USER:?Set ADMIN_USER to an existing admin account}"
 : "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD to the password of ADMIN_USER}"
 
@@ -45,7 +45,7 @@ abort() {
 call() {
   local jar="$1" method="$2" path="$3" body="${4:-}"
   local response
-  response=$(curl -s -b "$jar" -c "$jar" -w '\n%{http_code}' \
+  response=$(curl -sk -b "$jar" -c "$jar" -w '\n%{http_code}' \
     -X "$method" "$BASE_URL$path" \
     -H 'Content-Type: application/json' \
     -d "$body")

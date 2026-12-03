@@ -4,10 +4,10 @@
 #  -> logout -> login w/ 2FA -> recovery code -> disable).
 #
 # Usage: ./tests/totp/totp_smoke_test.sh
-# Env:   BASE_URL (default http://localhost:3000)
+# Env:   BASE_URL (default https://localhost)
 set -uo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:3000}"
+BASE_URL="${BASE_URL:-https://localhost}"
 EMAIL="totp-smoke-$(date +%s)@mail.com"
 PASSWORD="Sm0keTest!"
 # The login route takes a `login` field: the username or the email
@@ -26,7 +26,7 @@ trap cleanup EXIT
 req() {
   local method="$1" path="$2" body="${3:-}"
   local status response
-  response=$(curl -s -b "$COOKIE_JAR" -c "$COOKIE_JAR" -w '\n%{http_code}' \
+  response=$(curl -sk -b "$COOKIE_JAR" -c "$COOKIE_JAR" -w '\n%{http_code}' \
     -X "$method" "$BASE_URL$path" \
     -H 'Content-Type: application/json' \
     -d "$body")

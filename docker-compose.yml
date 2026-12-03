@@ -63,13 +63,48 @@ services:
       NUXT_OAUTH_GITHUB_CLIENT_SECRET: ${NUXT_OAUTH_GITHUB_CLIENT_SECRET}
       NUXT_OAUTH_REDIRECT_URI: ${NUXT_OAUTH_REDIRECT_URI}
       NUXT_OAUTH_TOKEN_KEY: ${NUXT_OAUTH_TOKEN_KEY}
-    ports:
-      - "127.0.0.1:3000:3000"
+    # No ports: browsers reach it through the caddy service over HTTPS.
     depends_on:
       user:
         condition: service_started
       redis:
         condition: service_healthy
+
+  # TLS termination: the only entry point from outside. Forwards to web over the Compose network.
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+      UPSTREAM: web:3000
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-80}:80"
+      - "127.0.0.1:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  # Same as caddy, in front of web-dev: `docker compose --profile dev up caddy-dev`.
+  caddy-dev:
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+      UPSTREAM: web-dev:3000
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-80}:80"
+      - "127.0.0.1:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web-dev
+    profiles:
+      - dev
 
   web-tester:
     build:
@@ -258,8 +293,7 @@ services:
     volumes:
       - ./web:/app
       - web_node_modules:/app/node_modules
-    ports:
-      - "127.0.0.1:3000:3000"
+    # No ports: reached through caddy-dev over HTTPS.
     depends_on:
       user-dev:
         condition: service_started
@@ -284,4 +318,8 @@ volumes:
   game_node_modules:
     driver: local
   web_tester_node_modules:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
     driver: local

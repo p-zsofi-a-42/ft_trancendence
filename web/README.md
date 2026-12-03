@@ -22,7 +22,7 @@ bun install
 
 ## Development Server
 
-Start the development server on `http://localhost:3000`:
+Start the development server (served over HTTPS at `https://localhost` through Caddy, see `setup.md`):
 
 ```bash
 # npm

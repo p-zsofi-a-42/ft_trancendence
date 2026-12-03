@@ -2,6 +2,16 @@
 
 ## 2. make dev
 
+The site is served over HTTPS at `https://localhost` by the `caddy` service (the only published ports are 80 and 443; 80 redirects to HTTPS). Caddy signs the certificate with its own local CA, so the browser warns until you trust it. To trust it in Chrome/Chromium on Linux, start the stack and run (works for both the `caddy` and the dev `caddy-dev` service):
+
+```bash
+make trust-cert
+```
+
+This exports the root CA to `caddy-root.crt` and imports it into `~/.pki/nssdb` (it downloads `certutil` temporarily if missing). Then quit Chrome completely (`chrome://quit`) and reopen it. Run it again whenever the `caddy_data` volume is recreated, because Caddy then generates a new CA. For Firefox or other browsers, run `make caddy-cert` and import `caddy-root.crt` manually.
+
+If ports 80/443 are taken or need root, set `HTTP_PORT` / `HTTPS_PORT` in `.env` (for example 8080 / 8443) and open `https://localhost:8443`; update `NUXT_OAUTH_REDIRECT_URI` and the GitHub OAuth app callback to match. Internal traffic between containers stays plain HTTP.
+
 ## 3. Database Setup (intialize)
 The user database image (`db/user/Dockerfile`) applies `db/schema.sql` and creates the first admin from `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`. This only happens when the `postgres_data` volume is first created. For an existing volume, run `make reset-user-db` (this deletes user data).
 
