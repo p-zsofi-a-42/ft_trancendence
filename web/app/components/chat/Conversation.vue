@@ -35,7 +35,7 @@
             class="w-fit max-w-[85%] rounded-lg p-2"
             :class="
               message.sender_id === user?.id
-                ? 'ml-auto bg-primary-700'
+                ? 'ml-auto bg-primary-700/40 dark:bg-primary-700'
                 : 'bg-bg-elevated'
             "
           >
