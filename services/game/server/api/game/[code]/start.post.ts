@@ -4,8 +4,9 @@ import z from "zod";
 import { eq, and, sql } from "drizzle-orm";
 import { db, games, companies, rounds, roundResults } from "@utils/db";
 import { publish } from "@utils/redis";
+import type { Game } from "@utils/types";
+import { DEFAULTS } from "@core/params";
 import { getUserId } from "@utils/user";
-import type { Game } from "@utils/db";
 
 const validParams = z.object({
   code: z.string().min(6).max(12),
@@ -71,18 +72,18 @@ export default defineHandler(async (event) => {
       }
 
       await tx.insert(roundResults).values(
-        /* TODO: remove hard coded start parameters, store them some place more accessable instead */
         comps.map((c) => ({
           gameId: startedGame.id,
           roundId: round.id,
           companyId: c.id,
           capital: startedGame.seedCapital,
-          customers: 0,
-          quality: 20,
-          nDevelopers: 2,
-          nSalespeople: 2,
-          price: 1000,
-          ownership: 100,
+          customers: DEFAULTS.CUSTOMERS,
+          quality: DEFAULTS.QUALITY,
+          nDevelopers: DEFAULTS.DEVS,
+          nSalespeople: DEFAULTS.SALP,
+          nSupport: DEFAULTS.SUPP,
+          price: DEFAULTS.PRICE,
+          ownership: DEFAULTS.OWNERSHIP,
         })),
       );
       return startedGame;

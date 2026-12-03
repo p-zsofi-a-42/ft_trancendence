@@ -102,6 +102,10 @@ export function useFoyerWebSocket({
       ) {
         applyCompanyUpdate(payloadEvent.company as Company);
       }
+
+      if (payloadEvent.type === "started") {
+        navigateTo(`/game/${gameCode}`);
+      }
     };
 
     socket.onclose = () => {

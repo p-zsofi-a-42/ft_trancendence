@@ -101,21 +101,29 @@ const stepper_items: StepperItem[] = [
   },
 ];
 
+// Forwards the session cookie during SSR (a bare $fetch would not, causing a 401 on reload)
+const requestFetch = useRequestFetch();
+
 try {
-  const game = await $fetch<Game>(`/api/game/${gameCode}`);
+  const game = await requestFetch<Game>(`/api/game/${gameCode}`, {
+    method: "GET",
+  });
 
   settings.value = game;
 
   if (game.status === "ongoing") navigateTo(`/game/${gameCode}`);
   else if (game.status === "done") navigateTo(`/results/${gameCode}`);
 
-  players.value = await $fetch<Player[]>(`/api/game/${gameCode}/players`);
+  players.value = await requestFetch<Player[]>(
+    `/api/game/${gameCode}/players`,
+    {
+      method: "GET",
+    },
+  );
 } catch (error) {
-  const msg = getApiErrorMessage(error, "Could not load the foyer.");
-  console.log(`error: ${msg}`);
   toast.add({
     title: "Failure",
-    description: msg,
+    description: getApiErrorMessage(error, "Could not load the foyer."),
     color: "error",
   });
   navigateTo("/play");

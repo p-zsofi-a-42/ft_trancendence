@@ -38,12 +38,21 @@
 
 <script setup lang="ts">
 import type { FormError, FormSubmitEvent } from "@nuxt/ui";
-import type { Game } from "#imports";
+import type { ActiveGame } from "#shared/types/game";
 import { error } from "#build/ui";
 
 definePageMeta({ middleware: "auth" });
 
 const toast = useToast();
+
+// if the user is in an ongoing game (e.g. closed the browser), send them back to it.
+// Plain $fetch on purpose: a cached result could redirect to a game that has ended.
+try {
+  const activeGame = await $fetch<ActiveGame | null>("/api/game/ongoing");
+  if (activeGame) await navigateTo(`/game/${activeGame.idCode}`);
+} catch (error) {
+  console.error("Could not check for an ongoing game:", error);
+}
 
 async function create() {
   /* create a new foyer session (game session)
