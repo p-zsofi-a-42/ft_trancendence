@@ -74,16 +74,11 @@ export function calcEffects(companyResults: RoundResult, all: RoundResult[]): Ca
 	const weight = (i: RoundResult): number => (
 		i.nSalespeople * marketAppeal(i, all.filter(o => i.companyId != o.companyId))
 	);
-	const share = div(ce.attr * ce.nSalespeople, sum(all.map(weight)), 0);
-
-	// can't sign more customers than the salespeople can handle
-	ce.newCustomers = floor(min(ce.nSalespeople * DEFAULTS.SALES_CAPA, poolSize * share));
-
-	// churn applies to the starting customers, same base as in churned()
-	ce.customers = companyResults.customers
-		- floor(companyResults.customers * ce.churn) + ce.newCustomers;
-
-	ce.costOfService = DEFAULTS.CONST_EXPENSES + DEFAULTS.COST_CUSTOMER * ce.customers;
+	ce.customers += ce.newCustomers;
+	ce.customers -= ce.customers * ce.churn;
+	ce.costOfService = DEFAULTS.CONST_EXPENSES + DEFAULTS.COST_CUSTOMER * ce.customers
+		+ (ce.nDevelopers + ce.nSalespeople + ce.nSupport) * DEFAULTS.COST_EMPLOYEE
+		+ ce.marketing;
 	ce.revenue = ce.customers * ce.price * DEFAULTS.MONTHS;
 	ce.profit = ce.revenue - ce.costOfService;
 	ce.capital += ce.profit;

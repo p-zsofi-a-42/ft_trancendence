@@ -46,15 +46,16 @@ export default defineEventHandler(async (event): Promise<RoundResult> => {
 				));
 			if (!results)
 				throw new HTTPError({ statusMessage: "round results not found", status: 404 });
-			results.capital -= DEFAULTS.CONST_EXPENSES +
-				(body.marketing ?? 0) +
-				(body.nDevelopers ?? 0) * DEFAULTS.COST_EMPLOYEE +
-				(body.nSalespeople ?? 0) * DEFAULTS.COST_EMPLOYEE +
-				(body.nSupport ?? 0) * DEFAULTS.COST_EMPLOYEE;
-			if (results.capital < 0)
+			// Costs are charged when the round closes; here we only make sure the decisions are affordable
+			const d = { ...results, ...body };
+			const spending = DEFAULTS.CONST_EXPENSES + d.marketing +
+				(d.nDevelopers + d.nSalespeople + d.nSupport) * DEFAULTS.COST_EMPLOYEE;
+			if (spending > results.capital)
 				throw new HTTPError({ statusMessage: "update is unaffordable", status: 400 });
+			if (Object.keys(body).length === 0)
+				return;
 			[results] = await tx.update(roundResults)
-				.set({ ...body, capital: results.capital })
+				.set(body)
 				.where(eq(roundResults.id, id))
 				.returning();
 		});

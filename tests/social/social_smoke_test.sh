@@ -4,11 +4,11 @@
 #  -> unread count -> read -> a stranger cannot read -> block stops the chat -> unblock -> delete accounts).
 #
 # Usage: ./tests/social/social_smoke_test.sh
-# Env:   BASE_URL (default http://localhost:3000)
+# Env:   BASE_URL (default https://localhost)
 # It creates three throwaway users (two friends and a stranger) and deletes all of them at the end.
 set -uo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:3000}"
+BASE_URL="${BASE_URL:-https://localhost}"
 RUN="social-smoke-$(date +%s)"
 PASSWORD="$(head -c 18 /dev/urandom | base64)"
 JAR_A="$(mktemp)"
@@ -26,7 +26,7 @@ BODY=""
 call() {
   local jar="$1" method="$2" path="$3" body="${4:-}"
   local response
-  response=$(curl -s -b "$jar" -c "$jar" -w '\n%{http_code}' \
+  response=$(curl -sk -b "$jar" -c "$jar" -w '\n%{http_code}' \
     -X "$method" "$BASE_URL$path" \
     -H 'Content-Type: application/json' \
     -d "$body")

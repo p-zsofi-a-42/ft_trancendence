@@ -10,7 +10,7 @@ async function signGameToken(userId: number | string): Promise<string> {
 		.setAudience("game")
 		.setIssuedAt()
 		.setExpirationTime("60s")
-		.sign(new TextEncoder().encode(useRuntimeConfig().tokenSecret));
+		.sign(new TextEncoder().encode(useRuntimeConfig().gameTokenSecret));
 }
 
 export async function callGameService<T>(

@@ -116,6 +116,13 @@ TOKEN_KEY=$(openssl rand -hex 20)
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" ".env"
 sed -i "s/your_token_secret_here/${TOKEN_KEY}/" "web/.env"
 
+USER_TOKEN_KEY=$(openssl rand -hex 20)
+sed -i "s/your_user_token_secret_here/${USER_TOKEN_KEY}/" ".env"
+sed -i "s/your_user_token_secret_here/${USER_TOKEN_KEY}/" "web/.env"
+GAME_TOKEN_KEY=$(openssl rand -hex 20)
+sed -i "s/your_game_token_secret_here/${GAME_TOKEN_KEY}/" ".env"
+sed -i "s/your_game_token_secret_here/${GAME_TOKEN_KEY}/" "web/.env"
+
 REDIS_KEY=$(openssl rand -hex 20)
 sed -i "s/your_redis_password_here/${REDIS_KEY}/" ".env"
 

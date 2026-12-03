@@ -12,7 +12,7 @@
       <template #left>
         <div class="flex flex-wrap items-center gap-2">
           <NuxtLink to="/" class="mr-4 text-lg font-[750]">
-            The Beer Game
+            SimConomy
           </NuxtLink>
 
           <UNavigationMenu

@@ -1,78 +1,59 @@
 <template>
-  <div class="flex flex-col gap-6 h-full overflow-auto">
-    <p v-if="error">Could not load the statistics.</p>
-    <p v-else-if="!stats?.rounds.length">
-      {{ pending ? "Loading statistics…" : "No completed rounds yet." }}
-    </p>
+  <div class="flex flex-col gap-4 w-full">
+    <p v-if="!standings" class="text-text-muted">Loading statistics…</p>
     <template v-else>
-      <section v-for="dept in departments" :key="dept.title">
-        <h2 class="mb-2 text-xl font-bold">{{ dept.title }}</h2>
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <ResultsLineChart
-            v-for="kpi in dept.kpis"
-            :key="kpi.key"
-            :title="kpi.label"
-            :labels="labels"
-            :series="[{ name: kpi.label, color: stats.color, values: valuesFor(kpi.key) }]"
-            :y-formatter="kpi.currency ? formatEuro : undefined"
-            :height="220"
-          />
-        </div>
-      </section>
+      <ResultsLineChart
+        :title="`${metricLabel} per round`"
+        :labels="labels"
+        :series="series"
+        :y-formatter="formatter"
+      >
+        <template #actions>
+          <USelect v-model="metric" :items="metricItems" class="w-48" />
+        </template>
+      </ResultsLineChart>
+      <p v-if="labels.length < 2" class="text-center text-sm text-text-muted">
+        The chart fills up as rounds are completed.
+      </p>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { GameStats, RoundStats } from "#shared/types/game";
+import type { GameStandings, StandingsPoint } from "#shared/types/game";
+import { companyLabel } from "~/utils/gameStats";
 
-const props = defineProps<{ code: string; currentRound: number }>();
+const props = defineProps<{ standings: GameStandings | null }>();
 
-type Kpi = { key: keyof Omit<RoundStats, "roundIndex">; label: string; currency?: boolean };
+type Metric = "capital" | "customers" | "quality" | "price" | "valuation";
 
-const departments: { title: string; kpis: Kpi[] }[] = [
-  {
-    title: "Sales",
-    kpis: [
-      { key: "customers", label: "Customers" },
-      { key: "netCustomers", label: "Net customer change" },
-      { key: "marketing", label: "Marketing spend", currency: true },
-      { key: "nSalespeople", label: "Salespeople" },
-    ],
-  },
-  {
-    title: "Development",
-    kpis: [
-      { key: "quality", label: "Quality" },
-      { key: "nDevelopers", label: "Developers" },
-      { key: "nSupport", label: "Support employees" },
-    ],
-  },
-  {
-    title: "Finance",
-    kpis: [
-      { key: "capital", label: "Capital", currency: true },
-      { key: "profit", label: "Profit", currency: true },
-      { key: "revenue", label: "Revenue", currency: true },
-      { key: "price", label: "Product price", currency: true },
-      { key: "valuation", label: "Valuation", currency: true },
-    ],
-  },
+const metricItems: { label: string; value: Metric }[] = [
+  { label: "Capital", value: "capital" },
+  { label: "Customers", value: "customers" },
+  { label: "Quality", value: "quality" },
+  { label: "Price", value: "price" },
+  { label: "Valuation", value: "valuation" },
 ];
+const money: Metric[] = ["capital", "price", "valuation"];
 
-const { data: stats, error, pending, refresh } = useFetch<GameStats>(
-  () => `/api/game/${props.code}/stats`,
+const metric = ref<Metric>("capital");
+const metricLabel = computed(
+  () => metricItems.find((m) => m.value === metric.value)?.label ?? "",
 );
-
-// A new round means the previous one just completed
-watch(() => props.currentRound, () => refresh());
+const formatter = computed(() =>
+  money.includes(metric.value) ? formatMoney : (v: number) => v.toLocaleString(),
+);
 
 const labels = computed(() =>
-  (stats.value?.rounds ?? []).map((r) => `R${r.roundIndex + 1}`),
+  (props.standings?.companies[0]?.history ?? []).map((p) =>
+    p.roundIndex === 0 ? "Start" : `R${p.roundIndex}`,
+  ),
 );
-
-const valuesFor = (key: Kpi["key"]) =>
-  (stats.value?.rounds ?? []).map((r) => r[key]);
-
-const formatEuro = (value: number) => `${value.toLocaleString()}€`;
+const series = computed(() =>
+  (props.standings?.companies ?? []).map((c) => ({
+    name: companyLabel(c),
+    color: c.color,
+    values: c.history.map((p: StandingsPoint) => p[metric.value]),
+  })),
+);
 </script>

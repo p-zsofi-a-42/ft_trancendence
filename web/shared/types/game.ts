@@ -65,14 +65,17 @@ export type RoundData = {
 
 export type RoundResult = {
   id: number;
+  gameId: number;
   roundId: number;
   companyId: number;
   capital: number;
   customers: number;
   quality: number;
-  n_developers: number;
-  n_salespeople: number;
+  nDevelopers: number;
+  nSalespeople: number;
+  nSupport: number;
   price: number;
+  marketing: number;
   ownership: number;
   locked: boolean;
 };
@@ -132,4 +135,35 @@ export type GameResultsData = {
 // Response of the web proxy, GET /api/game/:code/results
 export type GameResults = Omit<GameResultsData, "companies"> & {
 	companies: (CompanyHistory & { player: { id: number; name: string } })[];
+};
+
+// roundIndex k is the state at the start of round k (0 is the start of the game)
+export type StandingsPoint = {
+	roundIndex: number;
+	capital: number;
+	customers: number;
+	quality: number;
+	price: number;
+	valuation: number;
+};
+
+export type CompanyStandings = {
+	id: number;
+	userId: number;
+	name: string | null;
+	color: string;
+	history: StandingsPoint[];
+};
+
+// Response of the game service, GET /api/game/:code/standings
+export type GameStandingsData = {
+	idCode: string;
+	nRounds: number;
+	seedCapital: number;
+	companies: CompanyStandings[];
+};
+
+// Response of the web proxy, GET /api/game/:code/standings
+export type GameStandings = Omit<GameStandingsData, "companies"> & {
+	companies: (CompanyStandings & { player: { id: number; name: string } })[];
 };

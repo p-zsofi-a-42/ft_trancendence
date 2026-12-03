@@ -25,10 +25,15 @@ export default defineNuxtConfig({
   nitro: { 
     experimental: { websocket: true } },
   runtimeConfig: {
-    // Server-only; overridden by NUXT_USER_SERVICE_URL and NUXT_TOKEN_SECRET.
+    // Server-only; overridden by NUXT_USER_SERVICE_URL, NUXT_TOKEN_SECRET and so on.
     userServiceUrl: '',
     gameServiceUrl: '',
+    // Signs the WebSocket tickets, which only the web service itself checks.
     tokenSecret: '',
+    // Each backend service only knows its own secret (TOKEN_SECRET inside that service), so one
+    // compromised service cannot forge tokens for another.
+    userTokenSecret: '',
+    gameTokenSecret: '',
     redisUrl: '',
     oauthGithubClientId: '',
     oauthGithubClientSecret: '',

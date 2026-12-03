@@ -10,7 +10,7 @@ export async function signServiceToken(userId?: number | string) {
 		.setAudience('user')
 		.setIssuedAt()
 		.setExpirationTime('60s')
-		.sign(new TextEncoder().encode(useRuntimeConfig().tokenSecret))
+		.sign(new TextEncoder().encode(useRuntimeConfig().userTokenSecret))
 }
 
 // Calls the user service with the appropriate authorization header.
