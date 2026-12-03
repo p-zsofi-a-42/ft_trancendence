@@ -47,7 +47,7 @@
             <div
               class="h-14 min-w-0 p-3 border-3 border-r-0 border-primary rounded-bl-2xl bg-bg"
             >
-              {{ money }}€
+              {{ results?.capital ?? 0 }} €
             </div>
 
             <div
@@ -99,10 +99,26 @@
               v-if="activeTab === 'overview'"
               :resize="overviewResize"
             />
-            <GameViewStatistics v-if="activeTab === 'statistics'" />
-            <GameViewFinance v-if="activeTab === 'finance'" />
-            <GameViewSales v-if="activeTab === 'sales'" />
-            <GameViewDevelopment v-if="activeTab === 'development'" />
+            <GameViewStatistics
+              v-if="activeTab === 'statistics'"
+              :code="code"
+              :current-round="currentRound"
+            />
+            <GameViewFinance
+              v-if="activeTab === 'finance'"
+              :user-id="user?.id"
+              v-model="results"
+            />
+            <GameViewSales
+              v-if="activeTab === 'sales'"
+              :user-id="user?.id"
+              v-model="results"
+            />
+            <GameViewDevelopment
+              v-if="activeTab === 'development'"
+              :user-id="user?.id"
+              v-model="results"
+            />
           </section>
         </main>
       </template>
@@ -133,7 +149,6 @@ type RoundStateEvent = RoundData & { type: "round_state_changed" };
 const code = useRoute().params.code as string;
 const activeTab = ref<GameTab>("overview");
 
-const money = ref(0);
 const roundTimer = ref("--:--");
 const currentRound = ref(0);
 const maxRounds = ref(0);
@@ -161,7 +176,9 @@ function syncOverviewGrid() {
 }
 
 const { user } = useUserSession();
-const game = await $fetch<Game>(`/api/game/${code}`, { method: "GET" });
+// Forwards the session cookie during SSR (a bare $fetch would not, causing a 401 on reload)
+const requestFetch = useRequestFetch();
+const game = await requestFetch<Game>(`/api/game/${code}`, { method: "GET" });
 const isGameOwner = String(game.creatorId) === user.value.id;
 
 // TODO: provisional redirect
@@ -169,9 +186,12 @@ try {
   console.log("User session:", JSON.stringify(user.value));
   console.log("Game data:", JSON.stringify(game));
   maxRounds.value = game.nRounds;
-  const companies = await $fetch<Company[]>(`/api/game/${code}/companies`, {
-    method: "GET",
-  });
+  const companies = await requestFetch<Company[]>(
+    `/api/game/${code}/companies`,
+    {
+      method: "GET",
+    },
+  );
   if (game.status === "created") navigateTo(`/foyer/${game.idCode}`);
   else if (game.status === "done") navigateTo(`/results/${game.idCode}`);
   if (!companies.some((c: Company) => c.userId == user.value.id))
@@ -284,6 +304,8 @@ async function connectWebSocket() {
       applyRoundState(payloadEvent);
     } else if (payloadEvent.type == "round_finished") {
       await setUpTimer();
+    } else if (payloadEvent.type == "game_over") {
+      navigateTo(`/results/${code}`);
     }
   };
 
