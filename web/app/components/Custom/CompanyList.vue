@@ -16,7 +16,7 @@
               class="flex size-8 shrink-0 items-center justify-center rounded-full"
               :style="{ backgroundColor: item.company.color }"
             >
-              <UIcon name="i-myOwn-building" />
+              <UIcon name="i-myOwn-building" class="text-white" />
             </span>
           </template>
         </UUser>
