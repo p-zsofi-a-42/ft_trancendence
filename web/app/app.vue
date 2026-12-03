@@ -15,8 +15,13 @@ useHead({
 
 <template>
   <UApp :toaster="{ position: 'bottom-left' }">
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
+    <div class="tcss--wrapper">
+      <!-- Background -->
+      <div class="tcss--background"></div>
+      <!-- Nuxt pages -->
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
+    </div>
   </UApp>
 </template>
