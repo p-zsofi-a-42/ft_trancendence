@@ -2,7 +2,7 @@
 import favicon from "~/assets/icons/profit.svg";
 
 useHead({
-  title: "The Beer Game",
+  title: "SimConomy",
   link: [
     {
       rel: "icon",
