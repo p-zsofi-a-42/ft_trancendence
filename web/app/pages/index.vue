@@ -36,7 +36,7 @@
     </section>
 
     <section
-      class="flex flex-col items-center gap-4 rounded-2xl bg-elevated/50 p-8 text-center"
+      class="flex flex-col items-center gap-4 rounded-2xl bg-elevated/75 p-8 text-center"
     >
       <h2 class="text-3xl">Ready to build your empire?</h2>
       <div class="flex flex-wrap justify-center gap-3">
