@@ -1,6 +1,9 @@
 {
 	# The redirect below is written by hand so it also works with a non-default HTTPS_PORT.
 	auto_https disable_redirects
+	# Browsers send no SNI for IP addresses, and behind Docker's port mapping Caddy can't
+    # match by local IP, so serve the site's certificate by default.
+    default_sni {$SITE_ADDRESS:localhost}
 }
 
 http://:80 {

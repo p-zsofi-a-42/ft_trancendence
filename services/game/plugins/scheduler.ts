@@ -7,11 +7,9 @@ import { lte, sql, and, eq } from "drizzle-orm";
 
 type ResultValues = Omit<RoundResult, "id" | "roundId" | "locked" | "lockedAt">;
 
-// INFO: watch -n1 docker logs -n40 game_dev
 export default definePlugin(async (nitroApp) => {
 	console.log('Nitro plugin', nitroApp);
 
-	// TODO: how should games be recovered after a crash? (e.g. if the server is restarted while a game is running)
 	try {
 		await db.update(rounds)
 			.set({ status: "paused" })
@@ -22,13 +20,7 @@ export default definePlugin(async (nitroApp) => {
 	} catch (error: any) {
 		console.error(`scheduler error: ${error.message}`);
 	}
-	// console.time("testTimer");
 	const timer = setInterval(async (): Promise<void> => {
-		// console.timeEnd("testTimer");
-		// console.log("Testing the scheduler");
-		//
-		// console.time("testTimer");
-
 		try {
 			const dueRounds = await db.select().from(rounds)
 				.where(and(
@@ -115,13 +107,8 @@ async function setUpNextRound(tx: any, round: Round, game: Game, results: RoundR
 			endsAt: sql`now() + ${game.minutesPerRound} * interval '1 minute'`
 		})
 		.returning();
-	// const nextRoundResults = results.map(({ id, roundId, locked, lockedAt, ...rest }) => ({
-	// 	...rest,
-	// 	roundId: nextRound.id,
-	// }));
-
-	// TODO: call calcResults here
-	const nextRoundResults = results.map(({ id, roundId, locked, lockedAt, ...rest }: ResultValues): ResultValues => (calcEffects({
+	const nextRoundResults = results.map(({ id, roundId, locked, lockedAt, ...rest }: ResultValues): ResultValues =>
+	(calcEffects({
 		...rest,
 		roundId: nextRound.id,
 	}, results)));

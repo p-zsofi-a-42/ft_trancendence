@@ -10,5 +10,4 @@ export async function publish(channel: string, message: unknown): Promise<void> 
 	await connecting;
 	await client.publish(channel, JSON.stringify(message));
 }
-// export const connection = await client.connect();
 
