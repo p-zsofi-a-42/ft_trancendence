@@ -73,7 +73,7 @@ describe('Register page', () => {
     await fill(wrapper, { ...valid, name: 'abc' })
     await submitForm(wrapper)
 
-    expectAccessibleError(wrapper, nameSel, 'Name is required')
+    expectAccessibleError(wrapper, nameSel, 'Name must be at least 4 characters')
     expect(registerApi.calls).toHaveLength(0)
   })
 
