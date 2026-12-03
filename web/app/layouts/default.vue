@@ -144,9 +144,6 @@ const loggedInItems = computed<DropdownMenuItem[]>(() => [
     ? [{ label: "Admin", to: "/admin/users" }]
     : []),
   {
-    label: "Settings",
-  },
-  {
     label: "Logout",
     color: "error",
     onSelect() {
@@ -163,9 +160,6 @@ const loggedOutItems: DropdownMenuItem[] = [
   {
     label: "Register",
     to: "/register",
-  },
-  {
-    label: "Settings",
   },
 ];
 
