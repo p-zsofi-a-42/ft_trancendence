@@ -328,7 +328,7 @@ These are honest gaps found while writing this README and should be resolved bef
   pages and link them from the footer.
 - **Advanced chat:** typing indicators, read receipts and game/tournament notifications in chat are not
   implemented (blocking, invitations, profile access and persistent history are).
-- **Game statistics:** round history and charts exist; a leaderboard and achievements do not.
+- **Game statistics:** round history, charts, a live leaderboard and a derived news feed exist; achievements do not.
 - **OAuth:** token refresh/revocation handling and error pages for the OAuth routes are still open (see the OAuth
   notes in [doc/OAuth.md](doc/OAuth.md)); only GitHub is configured as a provider.
 - **Results page:** the formula-based chart is a placeholder.

@@ -45,9 +45,14 @@
             class="grid grid-cols-[minmax(0,1fr)_minmax(7.5rem,max-content)_minmax(0,1fr)]"
           >
             <div
-              class="h-14 min-w-0 p-3 border-3 border-r-0 border-primary rounded-bl-2xl bg-bg"
+              class="flex h-14 min-w-0 items-center gap-4 px-3 border-3 border-r-0 border-primary rounded-bl-2xl bg-bg"
             >
-              {{ money }}€
+              <span class="flex items-center gap-1 font-semibold" title="Capital">
+                <UIcon name="i-lucide-wallet" />{{ formatMoney(money) }}
+              </span>
+              <span class="hidden items-center gap-1 sm:flex" title="Customers">
+                <UIcon name="i-lucide-users" />{{ results?.customers ?? 0 }}
+              </span>
             </div>
 
             <div
@@ -57,11 +62,26 @@
               ]"
             >
               <h1 class="text-3xl font-bold">{{ roundTimer }}</h1>
-              <p>{{ currentRound }} / {{ maxRounds }}</p>
+              <p>Round {{ currentRound }} / {{ maxRounds }}</p>
+              <UProgress
+                class="mt-1"
+                size="xs"
+                :model-value="timerProgress"
+                :max="100"
+                :color="remainingMs < 10000 ? 'error' : 'primary'"
+              />
             </div>
             <div
-              class="flex justify-end h-14 min-w-0 border-3 border-l-0 border-primary rounded-br-2xl bg-bg text-right"
+              class="flex items-center justify-end gap-4 h-14 min-w-0 border-3 border-l-0 border-primary rounded-br-2xl bg-bg text-right"
             >
+              <span
+                v-if="me"
+                class="hidden items-center gap-1 pl-3 sm:flex"
+                title="Your rank by valuation"
+              >
+                <UIcon name="i-lucide-trophy" />#{{ me.rank }} ·
+                {{ formatMoney(me.latest.valuation) }}
+              </span>
               <UModal
                 v-model:open="pauseModalOpen"
                 :close="false"
@@ -96,10 +116,17 @@
 
           <section class="min-h-0 flex-1 rounded-2xl bg-bg p-4">
             <GameViewOverview
-              v-if="activeTab === 'overview'"
+              v-if="activeTab === 'overview' && results"
               :resize="overviewResize"
+              :results="results"
+              :standings="standings"
+              :ranked="ranked"
+              :my-company-id="myCompany?.id"
             />
-            <GameViewStatistics v-if="activeTab === 'statistics'" :user-id="user?.id" v-model="results" />
+            <GameViewStatistics
+              v-if="activeTab === 'statistics'"
+              :standings="standings"
+            />
             <GameViewFinance v-if="activeTab === 'finance'" :user-id="user?.id" v-model="results" />
             <GameViewSales v-if="activeTab === 'sales'" :user-id="user?.id" v-model="results" />
             <GameViewDevelopment v-if="activeTab === 'development'" :user-id="user?.id" v-model="results" />
@@ -113,7 +140,22 @@
           side="right"
           :is-wide="isWide"
           v-model:isOpen="rightOpen"
-        />
+        >
+          <div class="flex flex-col gap-4 overflow-y-auto p-3">
+            <section>
+              <h3 class="mb-2 text-center text-lg font-semibold">Standings</h3>
+              <GameLeaderboard
+                :ranked="ranked"
+                :my-company-id="myCompany?.id"
+                compact
+              />
+            </section>
+            <section>
+              <h3 class="mb-2 text-center text-lg font-semibold">Latest</h3>
+              <GameNewsFeed :items="news" />
+            </section>
+          </div>
+        </CustomSidebar>
       </template>
     </USplitter>
   </div>
@@ -121,7 +163,13 @@
 
 <!-- LOGIC -->
 <script setup lang="ts">
-import type { Game, Company, Round, RoundData } from "#shared/types/game";
+import type {
+  Game,
+  Company,
+  Round,
+  RoundData,
+  GameStandings,
+} from "#shared/types/game";
 import type { SplitterItem, TabsItem } from "@nuxt/ui";
 import { nextTick, useTemplateRef, watch } from "vue";
 
@@ -132,8 +180,9 @@ type RoundStateEvent = RoundData & { type: "round_state_changed" };
 
 const code = useRoute().params.code as string;
 const activeTab = ref<GameTab>("overview");
+const standings = ref<GameStandings | null>(null);
+const myCompany = ref<Company | null>(null);
 
-const money = ref(0);
 const roundTimer = ref("--:--");
 const currentRound = ref(0);
 const maxRounds = ref(0);
@@ -174,8 +223,10 @@ try {
   });
   if (game.status === "created") navigateTo(`/foyer/${game.idCode}`);
   else if (game.status === "done") navigateTo(`/results/${game.idCode}`);
-  if (!companies.some((c: Company) => c.userId == user.value.id))
-    navigateTo("/play");
+  myCompany.value =
+    companies.find((c: Company) => String(c.userId) === String(user.value.id)) ??
+    null;
+  if (!myCompany.value) navigateTo("/play");
 } catch (error) {
   console.error("Error fetching game data:", error);
 }
@@ -188,6 +239,25 @@ let timerId: ReturnType<typeof setInterval> | undefined;
 const roundData = ref<Round | null>(null);
 const results = ref<RoundResult | null>(null);
 const remainingMs = ref(0);
+
+const money = computed(() => results.value?.capital ?? 0);
+const timerProgress = computed(() => {
+  const total = game.minutesPerRound * 60_000;
+  return total > 0 ? Math.min(100, (remainingMs.value / total) * 100) : 0;
+});
+const ranked = computed(() => (standings.value ? rankStandings(standings.value) : []));
+const me = computed(() => ranked.value.find((c) => c.id === myCompany.value?.id));
+const news = computed(() =>
+  standings.value ? deriveNews(standings.value, myCompany.value?.id) : [],
+);
+
+async function loadStandings() {
+  try {
+    standings.value = await $fetch<GameStandings>(`/api/game/${code}/standings`);
+  } catch (error) {
+    console.error("Could not load the standings:", error);
+  }
+}
 
 function stopTimer() {
   if (timerId !== undefined) clearInterval(timerId);
@@ -312,12 +382,20 @@ function setTimer(diff: number) {
 
 async function setUpTimer() {
   try {
+    // The last round has no next round: once the game is over, show the results
+    const current = await $fetch<Game>(`/api/game/${code}`, { method: "GET" });
+    if (current.status === "done") {
+      stopTimer();
+      await navigateTo(`/results/${code}`);
+      return;
+    }
     const state = await $fetch<RoundData>(`/api/game/${code}/round`, {
       method: "GET",
     });
 		results.value = await $fetch<RoundResult>(`/api/game/rounds/${state.round.id}/${state.round.gameId}/results`, { method: "GET" });
 		console.log(`results.value: ${JSON.stringify(results.value)}`)
     applyRoundState(state);
+    await loadStandings();
   } catch (error: any) {
     console.error("Error fetching game data:", error);
   }

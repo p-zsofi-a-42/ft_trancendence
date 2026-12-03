@@ -47,7 +47,9 @@ export function calcEffects(companyResults: RoundResult, all: RoundResult[]): Ca
 	);
 	ce.customers += ce.newCustomers;
 	ce.customers -= ce.customers * ce.churn;
-	ce.costOfService = DEFAULTS.CONST_EXPENSES + DEFAULTS.COST_CUSTOMER * ce.customers;
+	ce.costOfService = DEFAULTS.CONST_EXPENSES + DEFAULTS.COST_CUSTOMER * ce.customers
+		+ (ce.nDevelopers + ce.nSalespeople + ce.nSupport) * DEFAULTS.COST_EMPLOYEE
+		+ ce.marketing;
 	ce.revenue = ce.customers * ce.price * DEFAULTS.MONTHS;
 	ce.profit = ce.revenue - ce.costOfService;
 	ce.capital += ce.profit;
