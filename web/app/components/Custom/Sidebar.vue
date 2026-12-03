@@ -55,12 +55,10 @@ const isOpen = defineModel<boolean>("isOpen", { required: true });
 
 const iconClose =
   props.side === "left"
-    ? "i-lucide-panel-left-close"
-    : "i-lucide-panel-right-close";
+    ? "i-myOwn-panel-left-close"
+    : "i-myOwn-panel-right-close";
 const iconOpen =
-  props.side === "left"
-    ? "i-lucide-panel-left-open"
-    : "i-lucide-panel-left-open";
+  props.side === "left" ? "i-myOwn-panel-left-open" : "i-myOwn-panel-left-open";
 
 let widthQuery: MediaQueryList | undefined;
 

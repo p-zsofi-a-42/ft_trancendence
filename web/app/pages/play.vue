@@ -1,6 +1,7 @@
 <template>
   <UCard
     title="Play The Game"
+    variant="subtle"
     :ui="{
       title: 'text-2xl',
       body: 'text-center justify-center items-center mx-auto w-full',
@@ -100,7 +101,7 @@ async function create() {
 
 const codeState = reactive({ code: "" });
 
-async function join(event: FormSubmitEvent<string>) {
+async function join(event: FormSubmitEvent<{ code: string }>) {
   try {
     await $fetch(`/api/company/create`, {
       method: "POST",

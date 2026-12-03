@@ -74,7 +74,7 @@
         root: 'bg-transparent text-text',
       }"
     >
-      <template #left>
+      <template #default>
         <div class="flex items-center gap-4 text-sm">
           <span class="text-muted">SimConomy</span>
           <NuxtLink to="/privacy" class="hover:underline">

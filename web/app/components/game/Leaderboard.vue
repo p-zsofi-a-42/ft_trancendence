@@ -18,7 +18,9 @@
         </p>
       </div>
       <div class="text-right">
-        <p class="text-sm font-semibold">{{ formatMoney(c.latest.valuation) }}</p>
+        <p class="text-sm font-semibold">
+          {{ formatMoney(c.latest.valuation) }}
+        </p>
         <p
           v-if="c.previousRank !== undefined && c.previousRank !== c.rank"
           class="text-xs"
@@ -27,8 +29,8 @@
           <UIcon
             :name="
               c.rank < c.previousRank
-                ? 'i-lucide-arrow-up'
-                : 'i-lucide-arrow-down'
+                ? 'i-myOwn-arrow-up'
+                : 'i-myOwn-arrow-down'
             "
             class="align-middle"
           />

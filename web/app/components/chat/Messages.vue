@@ -37,7 +37,7 @@
               v-else-if="!friends.length"
               class="flex h-full w-full flex-col items-center justify-center gap-2"
             >
-              <UIcon name="i-lucide-ghost" class="size-20" />
+              <UIcon name="i-myOwn-ghost" class="size-20" />
               <p class="text-sm">No friends :(</p>
             </div>
 
@@ -82,7 +82,10 @@
 </template>
 
 <script setup lang="ts">
-import type { ConversationEntry, ConversationResult } from "#shared/types/chats";
+import type {
+  ConversationEntry,
+  ConversationResult,
+} from "#shared/types/chats";
 import type { FriendEntry } from "#shared/types/friends";
 
 const items = [{ label: "Messages", value: "messages", slot: "messages" }];
@@ -101,18 +104,28 @@ const { data: chatData } = await useFetch<ConversationEntry[]>("/api/chats", {
   default: () => [],
 });
 const unreadTotal = computed(() =>
-  (chatData.value ?? []).reduce((sum, chat) => sum + Number(chat.unread_count), 0),
-);
-const unreadByFriend = computed(() =>
-  new Map((chatData.value ?? []).map((chat) => [chat.friend_id, Number(chat.unread_count)])),
-);
-const lastMessageByFriend = computed(() =>
-  new Map(
-    (chatData.value ?? []).map((chat) => [
-      chat.friend_id,
-      chat.last_message_at ? Date.parse(chat.last_message_at) : 0,
-    ]),
+  (chatData.value ?? []).reduce(
+    (sum, chat) => sum + Number(chat.unread_count),
+    0,
   ),
+);
+const unreadByFriend = computed(
+  () =>
+    new Map(
+      (chatData.value ?? []).map((chat) => [
+        chat.friend_id,
+        Number(chat.unread_count),
+      ]),
+    ),
+);
+const lastMessageByFriend = computed(
+  () =>
+    new Map(
+      (chatData.value ?? []).map((chat) => [
+        chat.friend_id,
+        chat.last_message_at ? Date.parse(chat.last_message_at) : 0,
+      ]),
+    ),
 );
 
 const friends = computed(() =>

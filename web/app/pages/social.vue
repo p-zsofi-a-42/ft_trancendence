@@ -3,7 +3,7 @@
     <UTabs
       :items="socialItems"
       :ui="{
-        root: 'bg-accented/70 rounded-2xl p-4 h-full',
+        root: 'bg-accented/75 rounded-2xl p-4 h-full',
         content: 'h-full text-text text-center m-2',
       }"
     >
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import type { FriendshipResult, SearchResult, SocialActivity } from "#shared/types/friends";
+import type { SocialActivity } from "#shared/types/friends";
 import type { TabsItem } from "@nuxt/ui";
 import type { FriendEntry } from "#shared/types/friends";
 
@@ -37,7 +37,9 @@ const { data: friends } = useFetch<FriendEntry[]>("/api/friends", {
 const { data: activity } = useNuxtData<SocialActivity>("social-activity");
 
 async function markSocialSeen() {
-  activity.value = await $fetch<SocialActivity>("/api/social/seen", { method: "POST" });
+  activity.value = await $fetch<SocialActivity>("/api/social/seen", {
+    method: "POST",
+  });
 }
 
 onMounted(markSocialSeen);
@@ -58,14 +60,19 @@ const socialItems = computed<TabsItem[]>(() => [
     label: "Friends",
     slot: "friends",
   },
-{
-  label: "Requests",
-  slot: "requests",
-  badge: incomingCount.value
-    ? { label: incomingCount.value, color: "error", variant: "solid", size: "sm" }
-    : undefined,
-  ui: { trailingBadge: "font-bold rounded-full" },
-},
+  {
+    label: "Requests",
+    slot: "requests",
+    badge: incomingCount.value
+      ? {
+          label: incomingCount.value,
+          color: "error",
+          variant: "solid",
+          size: "sm",
+        }
+      : undefined,
+    ui: { trailingBadge: "font-bold rounded-full" },
+  },
   {
     label: "Blocked",
     slot: "blocks",
@@ -75,5 +82,4 @@ const socialItems = computed<TabsItem[]>(() => [
     slot: "add",
   },
 ]);
-
 </script>

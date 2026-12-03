@@ -65,31 +65,43 @@ h6 {
 
 body {
   min-height: 100vh;
-  background: 
-  linear-gradient(
-    to bottom,
-    var(--app-gradient-a) 0%,
-    var(--app-gradient-b) 50%,
-    var(--ui-bg) 75%,
-    var(--ui-bg) 100%
-  );
+  background: transparent;
+}
+
+/* Global skyline */
+.tcss--background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+
+  --skyline-image: url('../images/skyline-day.png');
+  background-image:
+    var(--skyline-image),
+    linear-gradient(
+      to bottom,
+      var(--app-gradient-a) 0%,
+      var(--app-gradient-b) 60%,
+      var(--ui-bg) 75%,
+      var(--ui-bg) 100%
+    );
+  background-size: cover;
+  background-position: center;
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
 
-:root body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: rgb(0 0 0 / 10%);
-  pointer-events: none;
-  z-index: 0;
+.dark .tcss--background {
+  --skyline-image: url('../images/skyline-night.png');
 }
-.dark body::before {
+
+.tcss--background::after {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 70%);
+  background: rgb(0 0 0 / 1%);
   pointer-events: none;
-  z-index: 0;
+}
+
+.dark .tcss--background::after {
+  background: rgb(0 0 0 / 45%);
 }

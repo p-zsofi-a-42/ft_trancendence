@@ -1,3 +1,33 @@
+<template>
+  <UCard
+    :ui="{
+      root: 'w-full h-full text-text',
+      body: 'text-center items-start',
+    }"
+    variant="subtle"
+  >
+    <CustomUserList :list="friends">
+      <template #trailing="{ user }">
+        <!-- Colors hard-coded on purpose -->
+        <UButton
+          label="Remove"
+          class="bg-error-700 hover:bg-error-800 dark:bg-error-700/40 dark:hover:bg-error-800/90"
+          :disabled="removing.has(user.id)"
+          @click="removeFriend(user.id)"
+        />
+        <UButton
+          label="Block"
+          class="bg-error-700 hover:bg-error-800 dark:bg-error-700/40 dark:hover:bg-error-800/90"
+          :disabled="blocking.has(user.id)"
+          @click="blockUser(user.id)"
+        />
+        <UButton @click="viewProfile(user.id)"> View Profile </UButton>
+      </template>
+    </CustomUserList>
+    <p v-if="!friends.length">No friends yet.</p>
+  </UCard>
+</template>
+
 <!-- Component to display the list of friends -->
 <script setup lang="ts">
 import type { FriendEntry } from "#shared/types/friends";
@@ -21,9 +51,10 @@ const messageFriend = async (id: string) => {
   } catch (err: any) {
     toast.add({
       title: "Chat failed",
-      description: err.statusCode === 404
-        ? "No chat with this user"
-        : "An unexpected error occurred",
+      description:
+        err.statusCode === 404
+          ? "No chat with this user"
+          : "An unexpected error occurred",
       color: "error",
     });
   } finally {
@@ -57,9 +88,10 @@ const removeFriend = async (id: string) => {
   } catch (err: any) {
     toast.add({
       title: "Remove failed",
-      description: err.statusCode === 404
-        ? "No friendship with this user"
-        : "An unexpected error occurred",
+      description:
+        err.statusCode === 404
+          ? "No friendship with this user"
+          : "An unexpected error occurred",
       color: "error",
     });
   } finally {
@@ -78,7 +110,10 @@ const blockUser = async (id: string) => {
   } catch (err: any) {
     toast.add({
       title: "Block failed",
-      description: err.statusCode === 404 ? "No such user" : "An unexpected error occurred",
+      description:
+        err.statusCode === 404
+          ? "No such user"
+          : "An unexpected error occurred",
       color: "error",
     });
   } finally {
@@ -86,43 +121,3 @@ const blockUser = async (id: string) => {
   }
 };
 </script>
-
-<template>
-  <UCard
-    :ui="{
-      root: 'w-full h-full text-text',
-      body: 'text-center items-start',
-    }"
-    variant="subtle"
-  >
-    <CustomUserList :list="friends">
-      <template #trailing="{ user }">
-		<!-- Colors hard-coded on purpose -->
-        <UButton
-		      class="bg-error-700/40 hover:bg-error-800/90" 
-          :disabled="removing.has(user.id)"
-          @click="removeFriend(user.id)"
-        >
-          Remove
-		<!-- Colors hard-coded on purpose -->
-        </UButton>
-        <UButton
-		      class="bg-error-700/40 hover:bg-error-800/90" 
-		      :disabled="blocking.has(user.id)" @click="blockUser(user.id)"
-		    >
-          Block
-        </UButton>
-        <!-- <UButton
-          :disabled="messaging.has(user.id)"
-          @click="messageFriend(user.id)"
-        >
-          Message
-        </UButton> -->
-        <UButton @click="viewProfile(user.id)">
-          View Profile
-        </UButton>
-      </template>
-    </CustomUserList>
-    <p v-if="!friends.length">No friends yet.</p>
-  </UCard>
-</template>

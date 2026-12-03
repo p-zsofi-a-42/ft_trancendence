@@ -3,7 +3,7 @@
     <li
       v-for="(item, index) in items"
       :key="item.key"
-      class="border border-border-accented rounded-xl p-2 mb-1 flex"
+      class="flex bg-bg-elevated border border-border-muted rounded-xl p-2 mb-1"
     >
       <template v-if="item.user">
         <CustomUser :user="item.user" />
@@ -24,7 +24,7 @@
             variant="subtle"
             class="items-center gap-1"
           >
-            <UIcon name="i-lucide-crown" />
+            <UIcon name="i-myOwn-crown" />
             Owner
           </UBadge>
           <UButton
