@@ -2,17 +2,17 @@
 
 **Last updated:** 01.12.2026
 
-**Website:** https://placeholder.x.xx
+**Website:** not hosted on a domain yet
 
 ## 1. Data Controller
 
 The controller responsible for processing personal data on this website is:
 
-**The Transcenders**  
+**SimConomy Team**  
 Muthgasse 26 / 1st floor, 
 1190 Vienna, Austria  
 
-Email: support.placeholder@gmail.com
+Email: eadlim@student.42vienna.com
 
 For any questions or requests concerning personal data, users may contact the controller using the email address above.
 
@@ -107,24 +107,7 @@ The website does not use advertising cookies or advertising-related tracking.
 
 The website does not intentionally use analytics or advertising tracking technologies.
 
-## 5. AI-Assisted Game News
-
-The game includes an AI-assisted news agent that analyses game statistics and generates news-related content.
-
-**IMPORTANT: This section requires completion before publication.**
-
-The following information must be specified:
-
-- AI provider or technology used: [TO BE COMPLETED]
-- Whether processing occurs locally or through an external provider: [TO BE COMPLETED]
-- Categories of game statistics accessed: [TO BE COMPLETED]
-- Whether individual player statistics or only aggregated statistics are processed: [TO BE COMPLETED]
-- Whether information is transferred to an external AI provider: [TO BE COMPLETED]
-- Applicable data retention arrangements: [TO BE COMPLETED]
-
-Users will be informed about the relevant processing and any applicable third-party recipients once these details have been established.
-
-## 6. Purposes and Legal Bases of Processing
+## 5. Purposes and Legal Bases of Processing
 
 Personal data is processed for the following purposes:
 
@@ -141,7 +124,7 @@ Personal data is processed for the following purposes:
 
 Our legitimate interests include maintaining the security, stability and functionality of the game and preventing abuse.
 
-## 7. Data Storage and Hosting
+## 6. Data Storage and Hosting
 
 The website and its database infrastructure are hosted in Austria.
 
@@ -153,7 +136,7 @@ GitHub is involved when users choose GitHub authentication or account connection
 
 Other infrastructure providers, if applicable, may process technical information necessary to operate the website.
 
-## 8. Data Retention and Account Deletion
+## 7. Data Retention and Account Deletion
 
 Users may request deletion of their accounts.
 
@@ -177,7 +160,7 @@ Data retention and deletion procedures may therefore differ depending on the typ
 
 We will retain personal data only for as long as necessary for the applicable purposes and legal obligations, subject to the rights of users under applicable data protection law.
 
-## 9. Data Sharing
+## 8. Data Sharing
 
 We do not sell personal data.
 
@@ -191,7 +174,7 @@ Technical infrastructure providers may also have access to information where nec
 
 Details of any additional recipients or processors will be provided where applicable.
 
-## 10. International Data Transfers
+## 9. International Data Transfers
 
 The website and its database infrastructure are hosted in Austria.
 
@@ -199,7 +182,7 @@ However, GitHub is an external service provider and may process information in o
 
 Where personal data is transferred outside the European Economic Area, applicable GDPR requirements concerning international data transfers must be observed.
 
-## 11. Data Security
+## 10. Data Security
 
 We take technical and organisational measures intended to protect personal data against unauthorised access, alteration, disclosure or destruction.
 
@@ -212,7 +195,7 @@ These measures include:
 
 No online service can guarantee absolute security.
 
-## 12. Your Rights Under the GDPR
+## 11. Your Rights Under the GDPR
 
 Under the General Data Protection Regulation, users may have the following rights:
 
@@ -228,11 +211,11 @@ These rights are subject to the conditions and exceptions established by applica
 
 To exercise these rights, contact:
 
-support.placeholder@gmail.com
+eadlim@student.42vienna.com
 
 We will handle requests in accordance with applicable GDPR requirements.
 
-## 13. Right to Lodge a Complaint
+## 12. Right to Lodge a Complaint
 
 Users have the right to lodge a complaint with the competent data protection supervisory authority.
 
@@ -248,14 +231,14 @@ Email: dsb@dsb.gv.at
 
 Website: https://www.dsb.gv.at/
 
-## 14. Changes to This Privacy Policy
+## 13. Changes to This Privacy Policy
 
 We may update this Privacy Policy when the website, its functionality or applicable legal requirements change.
 
 The latest version will be published on this website together with its updated date.
 
-## 15. Contact
+## 14. Contact
 
 For questions concerning this Privacy Policy or the processing of personal data, contact:
 
-support.placeholder@gmail.com
+eadlim@student.42vienna.com

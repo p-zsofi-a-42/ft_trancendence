@@ -13,13 +13,19 @@ const sections = computed(() => parseLegalDocument(props.source));
     <UCard :ui="{ root: 'text-text' }">
       <article class="legal-document">
         <template v-for="(block, index) in sections" :key="index">
-          <h1 v-if="block.type === 'heading' && block.level === 1">{{ block.text }}</h1>
-          <h2 v-else-if="block.type === 'heading' && block.level === 2">{{ block.text }}</h2>
-          <h3 v-else-if="block.type === 'heading' && block.level === 3">{{ block.text }}</h3>
+          <h1 v-if="block.type === 'heading' && block.level === 1">
+            {{ block.text }}
+          </h1>
+          <h2 v-else-if="block.type === 'heading' && block.level === 2">
+            {{ block.text }}
+          </h2>
+          <h3 v-else-if="block.type === 'heading' && block.level === 3">
+            {{ block.text }}
+          </h3>
           <p v-else-if="block.type === 'paragraph'">{{ block.text }}</p>
           <p v-else-if="block.type === 'label'">
             <strong>{{ block.label }}</strong>
-            <template v-if="block.text"> {{ block.text }}</template>
+            <template v-if="block.text">{{ " " }}{{ block.text }}</template>
           </p>
           <ul v-else-if="block.type === 'list'">
             <li v-for="item in block.items" :key="item">{{ item }}</li>
@@ -28,12 +34,16 @@ const sections = computed(() => parseLegalDocument(props.source));
             <table>
               <thead>
                 <tr>
-                  <th v-for="header in block.headers" :key="header">{{ header }}</th>
+                  <th v-for="header in block.headers" :key="header">
+                    {{ header }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(row, rowIndex) in block.rows" :key="rowIndex">
-                  <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
+                  <td v-for="(cell, cellIndex) in row" :key="cellIndex">
+                    {{ cell }}
+                  </td>
                 </tr>
               </tbody>
             </table>

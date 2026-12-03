@@ -76,7 +76,7 @@
     >
       <template #left>
         <div class="flex items-center gap-4 text-sm">
-          <span class="text-muted">The Beer Game</span>
+          <span class="text-muted">Simconomy</span>
           <NuxtLink to="/privacy" class="hover:underline">
             Privacy Policy
           </NuxtLink>
@@ -175,7 +175,7 @@ useHead({
 
 /* Dark/Light mode*/
 const colorMode = useColorMode();
-colorMode.preference = "dark"
+colorMode.preference = "dark";
 
 function toggleTheme() {
   colorMode.preference = colorMode.value === "dark" ? "light" : "dark";

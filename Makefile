@@ -61,7 +61,6 @@ dev: stop-prod
 	docker compose --profile dev up -d --build web-dev caddy-dev
 
 dev-view: stop-prod
-	bash ./setup.sh --if-needed
 	docker compose --profile dev up --build web-dev caddy-dev
 
 # Logs

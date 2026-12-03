@@ -2,19 +2,19 @@
 
 **Last updated:** 01.12.2026
 
-**Website:** https://placeholder.x.xx
+**Website:** not hosted on a domain yet
 
 ## 1. Introduction
 
-These Terms of Service govern access to and use of the online game available at https://placeholder.x.xx (the "Website" or "Game").
+These Terms of Service govern access to and use of the online game available at <not hosted yet> (the "Website" or "Game").
 
 The Game is operated by:
 
-**The Transcenders**  
+**SimConomy Team**  
 Muthgasse 26 / 1st floor, 
 1190 Vienna, Austria  
 
-Contact: support.placeholder@gmail.com
+Contact: eadlim@student.42vienna.com
 
 By accessing or using the Game, you agree to these Terms of Service.
 
@@ -111,7 +111,7 @@ Historical game information may remain stored even after a user's account has be
 
 Account deletion does not guarantee the removal of historical game records or associated numerical identifiers.
 
-The operator may use game statistics to provide rankings, historical information, simulation features and AI-assisted game news.
+The operator may use game statistics to provide rankings, historical information and simulation features.
 
 ## 8. Intellectual Property
 
@@ -245,4 +245,4 @@ If any provision of these Terms is found to be invalid or unenforceable, the rem
 
 For questions regarding these Terms or the operation of the Game, contact:
 
-support.placeholder@gmail.com
+eadlim@student.42vienna.com
