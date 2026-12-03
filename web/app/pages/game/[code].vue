@@ -210,7 +210,9 @@ function syncOverviewGrid() {
 }
 
 const { user } = useUserSession();
-const game = await $fetch<Game>(`/api/game/${code}`, { method: "GET" });
+// Forwards the session cookie during SSR (a bare $fetch would not, causing a 401 on reload)
+const requestFetch = useRequestFetch();
+const game = await requestFetch<Game>(`/api/game/${code}`, { method: "GET" });
 const isGameOwner = String(game.creatorId) === user.value.id;
 
 // TODO: provisional redirect
@@ -218,7 +220,7 @@ try {
   console.log("User session:", JSON.stringify(user.value));
   console.log("Game data:", JSON.stringify(game));
   maxRounds.value = game.nRounds;
-  const companies = await $fetch<Company[]>(`/api/game/${code}/companies`, {
+  const companies = await requestFetch<Company[]>(`/api/game/${code}/companies`, {
     method: "GET",
   });
   if (game.status === "created") navigateTo(`/foyer/${game.idCode}`);
@@ -355,7 +357,9 @@ async function connectWebSocket() {
       applyRoundState(payloadEvent);
     } else if (payloadEvent.type == "round_finished") {
       await setUpTimer();
-    }
+    } else if (payloadEvent.type == "game_over") {
+			navigateTo(`/results/${code}`);
+		}
   };
 
   socket.onopen = () => {
