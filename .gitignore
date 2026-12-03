@@ -7,3 +7,10 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+TODO.md
+notes/
+secrets
+.setup-complete
+.venv/
+.vscode/
+caddy-root.crt

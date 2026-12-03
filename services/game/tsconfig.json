@@ -1,0 +1,16 @@
+{
+	"extends": "nitro/tsconfig",
+	"compilerOptions": {
+		"paths": {
+			"@db/*": [
+				"./db/*"
+			],
+			"@core/*": [
+				"./core/*"
+			],
+			"@utils/*": [
+				"./utils/*"
+			]
+		}
+	}
+}

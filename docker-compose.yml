@@ -1,0 +1,545 @@
+name: transcendence
+
+services:
+  user-db:
+    # Builds db/user/Dockerfile: schema plus first admin, created on first start of an empty volume.
+    build:
+      context: ./db
+      dockerfile: user/Dockerfile
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD_FILE: /run/secrets/user_db_password
+      POSTGRES_DB: ${POSTGRES_DB}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+    secrets:
+      - user_db_password
+      - admin_password
+    volumes:
+      - user_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB -h 127.0.0.1"]
+      interval: 5s
+      retries: 5
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - user-db-net
+
+  game-db:
+    build:
+      context: ./db
+      dockerfile: game/Dockerfile
+    environment:
+      POSTGRES_USER: ${GAME_DB_USER}
+      POSTGRES_PASSWORD_FILE: /run/secrets/game_db_password
+      POSTGRES_DB: ${GAME_DB_NAME}
+    secrets:
+      - game_db_password
+    volumes:
+      - game_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB -h 127.0.0.1"]
+      interval: 5s
+      retries: 5
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - game-db-net
+
+  user:
+    build:
+      context: ./services/user
+      additional_contexts:
+        shared: ./docker
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:<secret:user_db_password>@user-db:5432/${POSTGRES_DB}
+      TOKEN_SECRET_FILE: /run/secrets/user_token_secret
+      REDIS_URL: redis://:<secret:redis_password>@redis:6379
+      AVATAR_DIR: /data/avatars
+    secrets:
+      - user_db_password
+      - user_token_secret
+      - redis_password
+    # No ports: only the web service can reach it, on the Compose network.
+    volumes:
+      - avatars:/data/avatars
+    healthcheck:
+      # Any HTTP answer, even 401, means the service is up
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/users/me').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - backend
+      - user-db-net
+      - cache
+    depends_on:
+      user-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      additional_contexts:
+        shared: ./docker
+    # Environment variables for the Nuxt web service. Need the 'NUXT_' prefix
+    # to be recognized by Nuxt.
+    environment:
+      NUXT_USER_SERVICE_URL: http://user:4000
+      NUXT_GAME_SERVICE_URL: http://game:8000
+      NUXT_TOKEN_SECRET_FILE: /run/secrets/token_secret
+      NUXT_USER_TOKEN_SECRET_FILE: /run/secrets/user_token_secret
+      NUXT_GAME_TOKEN_SECRET_FILE: /run/secrets/game_token_secret
+      NUXT_SESSION_PASSWORD_FILE: /run/secrets/session_password
+      NUXT_REDIS_URL: redis://:<secret:redis_password>@redis:6379
+      NUXT_OAUTH_GITHUB_CLIENT_ID: ${NUXT_OAUTH_GITHUB_CLIENT_ID}
+      NUXT_OAUTH_GITHUB_CLIENT_SECRET_FILE: /run/secrets/oauth_github_client_secret
+      NUXT_OAUTH_REDIRECT_URI: ${NUXT_OAUTH_REDIRECT_URI}
+      NUXT_OAUTH_TOKEN_KEY_FILE: /run/secrets/oauth_token_key
+    secrets:
+      - token_secret
+      - user_token_secret
+      - game_token_secret
+      - session_password
+      - redis_password
+      - oauth_github_client_secret
+      - oauth_token_key
+    # No ports: browsers reach it through the caddy service over HTTPS.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # edge gives it internet access (GitHub OAuth); backend and cache are internal-only.
+    networks:
+      - edge
+      - backend
+      - cache
+    depends_on:
+      user:
+        condition: service_healthy
+      game:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # TLS termination: the only entry point from outside. Forwards to web over the Compose network.
+  caddy:
+    image: caddy:2.11-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+      UPSTREAM: web:3000
+    ports:
+      - "0.0.0.0:${HTTP_PORT:-80}:80"
+      - "0.0.0.0:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    networks:
+      - edge
+    depends_on:
+      web:
+        condition: service_healthy
+
+  # Same as caddy, in front of web-dev: `docker compose --profile dev up caddy-dev`.
+  caddy-dev:
+    image: caddy:2.11-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+      UPSTREAM: web-dev:3000
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-80}:80"
+      - "127.0.0.1:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    networks:
+      - edge
+    depends_on:
+      - web-dev
+    profiles:
+      - dev
+
+  web-tester:
+    build:
+      context: ./web
+      additional_contexts:
+        shared: ./docker
+      target: tester
+    # Environment variables for the Nuxt web service. Need the 'NUXT_' prefix
+    # to be recognized by Nuxt.
+    environment:
+      NUXT_USER_SERVICE_URL: http://user:4000
+      NUXT_TOKEN_SECRET: ${TOKEN_SECRET}
+      NUXT_USER_TOKEN_SECRET: ${USER_TOKEN_SECRET}
+      NUXT_GAME_TOKEN_SECRET: ${GAME_TOKEN_SECRET}
+      NUXT_SESSION_PASSWORD: ${NUXT_SESSION_PASSWORD}
+      NUXT_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+    networks:
+      - backend
+      - cache
+    depends_on:
+      user:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes: #1 sharing source code with container #2 separating the container's dependencies from host's
+      - ./web:/app
+      - web_tester_node_modules:/app/node_modules
+    profiles:
+      - test
+
+  # Throwaway stack for the user service integration tests (`make test-user-service`).
+  # It has its own database and Redis, so the real data is never touched.
+  user-test-db:
+    build:
+      context: ./db
+      dockerfile: user/Dockerfile
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d test -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+    profiles:
+      - user-test
+
+  user-test-redis:
+    image: redis:7.4-alpine
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+    profiles:
+      - user-test
+
+  user-test:
+    build:
+      context: ./services/user
+      additional_contexts:
+        shared: ./docker
+    environment:
+      DATABASE_URL: postgres://test:test@user-test-db:5432/test
+      TOKEN_SECRET: user-service-test-secret-0123456789abcdef
+      REDIS_URL: redis://user-test-redis:6379
+      AVATAR_DIR: /tmp/avatars
+    healthcheck:
+      # Any HTTP answer, even 401, means the service is up
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/users/me').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 2s
+      retries: 30
+    depends_on:
+      user-test-db:
+        condition: service_healthy
+      user-test-redis:
+        condition: service_healthy
+    profiles:
+      - user-test
+
+  user-tester:
+    build:
+      context: ./services/user
+      additional_contexts:
+        shared: ./docker
+      target: dev
+    command: ["npm", "test"]
+    environment:
+      USER_SERVICE_URL: http://user-test:4000
+      DATABASE_URL: postgres://test:test@user-test-db:5432/test
+      TOKEN_SECRET: user-service-test-secret-0123456789abcdef
+      REDIS_URL: redis://user-test-redis:6379
+    depends_on:
+      user-test:
+        condition: service_healthy
+    profiles:
+      - user-test
+
+  # Redis service for pub/sub and caching. Password protected, so another container on the
+  # Compose network cannot read or publish messages without the redis_password secret.
+  redis:
+    image: redis:7.4-alpine
+    # Only a cache and pub/sub bus: nothing is persisted. The password goes into a config file
+    # inside the container, so it is neither in `docker inspect` nor on the command line.
+    # Runs as the redis user directly (the image would otherwise start as root to switch to it).
+    user: redis
+    command:
+      - sh
+      - -c
+      - |
+        printf 'requirepass %s\n' "$$(cat /run/secrets/redis_password)" > /tmp/redis.conf
+        exec redis-server /tmp/redis.conf --save "" --appendonly no
+    secrets:
+      - redis_password
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis_password)\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      retries: 5
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - cache
+
+  game:
+    build:
+      context: ./services/game
+      additional_contexts:
+        shared: ./docker
+    image: game
+    environment:
+      DATABASE_URL: postgres://${GAME_DB_USER}:<secret:game_db_password>@game-db:5432/${GAME_DB_NAME}
+      REDIS_URL: redis://:<secret:redis_password>@redis:6379
+      TOKEN_SECRET_FILE: /run/secrets/game_token_secret
+    secrets:
+      - game_db_password
+      - redis_password
+      - game_token_secret
+    # No ports: only the web service can reach it, on the Compose network.
+    healthcheck:
+      # Any HTTP answer, even 401, means the service is up
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - backend
+      - game-db-net
+      - cache
+    depends_on:
+      game-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Dev variant of the game service with hot-reload: `docker compose --profile dev up game-dev`.
+  game-dev:
+    build:
+      target: dev
+      context: ./services/game
+      additional_contexts:
+        shared: ./docker
+    image: game_dev
+    environment:
+      DATABASE_URL: postgresql://${GAME_DB_USER}:<secret:game_db_password>@game-db:5432/${GAME_DB_NAME}
+      REDIS_URL: redis://:<secret:redis_password>@redis:6379
+      TOKEN_SECRET_FILE: /run/secrets/game_token_secret
+    secrets:
+      - game_db_password
+      - redis_password
+      - game_token_secret
+    # Dev only, and bound to localhost: the game service is reached through the web service otherwise.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./services/game:/app
+      - game_node_modules:/app/node_modules
+    security_opt:
+      - no-new-privileges:true
+    # Publishing a port needs a non-internal network, hence edge next to backend.
+    networks:
+      - edge
+      - backend
+      - game-db-net
+      - cache
+    depends_on:
+      game-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    profiles:
+      - dev
+
+  # Dev variant of the user service with hot-reload: `docker compose --profile dev up user-dev`.
+  user-dev:
+    # user: "${DEV_UID:-1000}:${DEV_GID:-1000}" # Set the user and group ID for development
+    build:
+      context: ./services/user
+      additional_contexts:
+        shared: ./docker
+      target: dev
+    image: user_dev
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:<secret:user_db_password>@user-db:5432/${POSTGRES_DB}
+      TOKEN_SECRET_FILE: /run/secrets/user_token_secret
+      REDIS_URL: redis://:<secret:redis_password>@redis:6379
+      AVATAR_DIR: /data/avatars
+    secrets:
+      - user_db_password
+      - user_token_secret
+      - redis_password
+    volumes:
+      - ./services/user:/app
+      - user_node_modules:/app/node_modules
+      - avatars:/data/avatars
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - backend
+      - user-db-net
+      - cache
+    depends_on:
+      user-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    profiles:
+      - dev
+
+  # Dev variant with hot-reload: `docker compose --profile dev up web-dev`.
+  # Not started by a plain `docker compose up` (profile-gated), since it
+  # binds the same port 3000 as the `web` service.
+  web-dev:
+    # user: "${DEV_UID:-1000}:${DEV_GID:-1000}" # Set the user and group ID for development
+    build:
+      context: ./web
+      additional_contexts:
+        shared: ./docker
+      target: dev
+    image: web_dev
+    environment:
+      NUXT_USER_SERVICE_URL: http://user-dev:4000
+      NUXT_GAME_SERVICE_URL: http://game-dev:8000
+      NUXT_TOKEN_SECRET_FILE: /run/secrets/token_secret
+      NUXT_USER_TOKEN_SECRET_FILE: /run/secrets/user_token_secret
+      NUXT_GAME_TOKEN_SECRET_FILE: /run/secrets/game_token_secret
+      NUXT_SESSION_PASSWORD_FILE: /run/secrets/session_password
+      NUXT_REDIS_URL: redis://:<secret:redis_password>@redis:6379
+      NUXT_OAUTH_GITHUB_CLIENT_ID: ${NUXT_OAUTH_GITHUB_CLIENT_ID}
+      NUXT_OAUTH_GITHUB_CLIENT_SECRET_FILE: /run/secrets/oauth_github_client_secret
+      NUXT_OAUTH_REDIRECT_URI: ${NUXT_OAUTH_REDIRECT_URI}
+      NUXT_OAUTH_TOKEN_KEY_FILE: /run/secrets/oauth_token_key
+      # Bind-mounted source has no inotify events (e.g. over NFS), so make
+      # chokidar-based watchers (Nuxt's builder) poll for changes instead.
+      CHOKIDAR_USEPOLLING: "true"
+    secrets:
+      - token_secret
+      - user_token_secret
+      - game_token_secret
+      - session_password
+      - redis_password
+      - oauth_github_client_secret
+      - oauth_token_key
+    volumes:
+      - ./web:/app
+      - web_node_modules:/app/node_modules
+    # No ports: reached through caddy-dev over HTTPS.
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - edge
+      - backend
+      - cache
+    depends_on:
+      user-dev:
+        condition: service_started
+      game-dev:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    profiles:
+      - dev
+
+# Docker secrets: each value is read from .env on the host and mounted as a file at
+# /run/secrets/<name> in the services that list it, so it never shows up in `docker inspect`.
+secrets:
+  user_db_password:
+    environment: POSTGRES_PASSWORD
+  game_db_password:
+    environment: GAME_DB_PASSWORD
+  redis_password:
+    environment: REDIS_PASSWORD
+  admin_password:
+    environment: ADMIN_PASSWORD
+  # Signs the WebSocket tickets; only the web service uses it.
+  token_secret:
+    environment: TOKEN_SECRET
+  # One signing secret per backend service: web holds both, each service only its own.
+  user_token_secret:
+    environment: USER_TOKEN_SECRET
+  game_token_secret:
+    environment: GAME_TOKEN_SECRET
+  session_password:
+    environment: NUXT_SESSION_PASSWORD
+  oauth_github_client_secret:
+    environment: NUXT_OAUTH_GITHUB_CLIENT_SECRET
+  oauth_token_key:
+    environment: NUXT_OAUTH_TOKEN_KEY
+
+# Only edge reaches the outside (Caddy's published ports, web's OAuth calls to GitHub).
+# The others are internal: no internet access, and a service only sees the peers it needs,
+# so web and caddy cannot reach the databases directly.
+networks:
+  edge:
+  backend:
+    internal: true
+  cache:
+    internal: true
+  user-db-net:
+    internal: true
+  game-db-net:
+    internal: true
+
+volumes:
+  user_data:
+    driver: local
+  game_data:
+    driver: local
+  web_node_modules:
+    driver: local
+  user_node_modules:
+    driver: local
+  avatars:
+    driver: local
+  game_node_modules:
+    driver: local
+  web_tester_node_modules:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
+    driver: local

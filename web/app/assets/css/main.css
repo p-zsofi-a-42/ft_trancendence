@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+@import "./palette.css";
+
+@layer base {
+  body {
+    @apply text-text;
+  }
+}
+
+/* FONTS */
+@theme {
+	--font-sans: "DM Sans", sans-serif;
+	--font-heading: "Lilita One", sans-serif;
+	--font-heading2: "Palanquin Dark", sans-serif;
+	--font-system-reply: "DM Mono", monospace;
+	--font-for-testing: "Parisienne", sans-serif;
+}
+
+/* Setting default fonts */
+body {
+	font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: var(--font-heading2);
+}
+
+* {
+	box-sizing: border-box;
+}
+
+@theme {
+  /* Text */
+  --color-text-dimmed: var(--ui-text-dimmed);
+  --color-text-muted: var(--ui-text-muted);
+  --color-text-toned: var(--ui-text-toned);
+  --color-text: var(--ui-text);
+  --color-text-highlighted: var(--ui-text-highlighted);
+  --color-text-inverted: var(--ui-text-inverted);
+  /* Background */
+  --color-bg: var(--ui-bg);
+  --color-bg-muted: var(--ui-bg-muted);
+  --color-bg-elevated: var(--ui-bg-elevated);
+  --color-bg-accented: var(--ui-bg-accented);
+  --color-bg-inverted: var(--ui-bg-inverted);
+  /* Border */
+  --color-border: var(--ui-border);
+  --color-border-muted: var(--ui-border-muted);
+  --color-border-accented: var(--ui-border-accented);
+  --color-border-inverted: var(--ui-border-inverted);
+  /* Other */
+  --color-header-footer: var(--ui-bg-accented);
+  --color-fancy-dark: var(--app-gradient-a);
+  --color-fancy-bright: var(--app-gradient-b);
+  /* Radius */
+  --radius: var(--ui-radius);
+}
+
+
+body {
+  min-height: 100vh;
+  background: transparent;
+}
+
+/* Global skyline */
+.tcss--background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+
+  --skyline-image: url('../images/skyline-day.png');
+  background-image:
+    var(--skyline-image),
+    linear-gradient(
+      to bottom,
+      var(--app-gradient-a) 0%,
+      var(--app-gradient-b) 60%,
+      var(--ui-bg) 75%,
+      var(--ui-bg) 100%
+    );
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+.dark .tcss--background {
+  --skyline-image: url('../images/skyline-night.png');
+}
+
+.tcss--background::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 1%);
+  pointer-events: none;
+}
+
+.dark .tcss--background::after {
+  background: rgb(0 0 0 / 45%);
+}

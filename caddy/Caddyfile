@@ -1,0 +1,21 @@
+{
+	# The redirect below is written by hand so it also works with a non-default HTTPS_PORT.
+	auto_https disable_redirects
+	# Browsers send no SNI for IP addresses, and behind Docker's port mapping Caddy can't
+    # match by local IP, so serve the site's certificate by default.
+    default_sni {$SITE_ADDRESS:localhost}
+}
+
+http://:80 {
+	redir https://{$SITE_ADDRESS:localhost}:{$HTTPS_PORT:443}{uri} permanent
+}
+
+# `tls internal`: certificate from Caddy's own local CA, no public domain needed.
+{$SITE_ADDRESS:localhost} {
+	tls internal
+
+	header Strict-Transport-Security "max-age=31536000"
+
+	# WebSocket upgrades (chat, presence, game) are proxied automatically.
+	reverse_proxy {$UPSTREAM:web:3000}
+}
