@@ -6,7 +6,7 @@
       root: 'flex h-full flex-col',
       header: 'border-b-2 border-border-accented',
       body: 'flex flex-1 flex-col gap-2',
-      footer: 'flex flex-col mx-auto',
+      footer: 'flex flex-col mx-auto text-center text-xl',
     }"
   >
     <CustomCompanyList
@@ -14,6 +14,9 @@
       :players="props.players"
       :capacity="props.capacity"
     />
+    <template #footer>
+      <span> ( {{ props.readyCount }} / {{ props.capacity - 1 }} ) </span>
+    </template>
   </UCard>
 </template>
 
@@ -24,5 +27,6 @@ const props = defineProps<{
   companies: Company[];
   players: Player[];
   capacity: number;
+  readyCount: number;
 }>();
 </script>

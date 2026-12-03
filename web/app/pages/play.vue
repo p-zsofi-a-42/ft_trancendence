@@ -63,7 +63,7 @@ async function create() {
       body: {
         nPlayers: 3,
         nRounds: 12,
-        seedCapital: 100000,
+        seedCapital: 1_000_000,
         minutesPerRound: 1,
       },
     });

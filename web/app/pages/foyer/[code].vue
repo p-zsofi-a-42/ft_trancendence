@@ -33,6 +33,7 @@
               :is-game-owner="isGameOwner"
               :players="players"
               :capacity="settings.nPlayers"
+              :ready-count="readyCount"
               @save="saveCompanyConfig"
             />
             <UCard
@@ -49,35 +50,15 @@
             </UCard>
           </div>
 
-          <div class="flex py-2">
-            <UButton
-              label="Leave"
-              variant="foyer"
-              size="xl"
-              class="bg-fancy-dark"
-              @click="leaveFoyer"
-            />
-            <div v-if="stepper?.hasNext" class="ml-auto flex gap-2 h-full">
-              <UButton
-                label="Back"
-                class="bg-fancy-dark disabled:opacity-0 hover:bg-fancy-dark/50 w-16"
-                size="xl"
-                variant="foyer"
-                :disabled="!stepper?.hasPrev"
-                @click="stepper?.prev()"
-              />
-              <UButton
-                :label="activeStep === 'foyer-setup' ? 'Next' : 'Start'"
-                class="disabled:opacity-0 w-16"
-                size="xl"
-                variant="foyer"
-                :disabled="!stepper?.hasNext"
-                @click="
-                  activeStep === 'foyer-setup' ? stepper?.next() : startGame()
-                "
-              />
-            </div>
-          </div>
+          <FoyerNavigation
+            :has-next="stepper?.hasNext ?? false"
+            :has-prev="stepper?.hasPrev ?? false"
+            :primary-label="primaryButtonLabel"
+            :primary-disabled="primaryButtonDisabled"
+            @leave="leaveFoyer"
+            @back="stepper?.prev()"
+            @primary="handlePrimaryAction"
+          />
         </div>
       </template>
     </UStepper>
@@ -85,22 +66,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed } from "vue";
 import type { StepperItem } from "@nuxt/ui";
-import type { Company, CompanyConfig, Player } from "#shared/types/game";
+import type { Company, CompanyConfig, Game, Player } from "#shared/types/game";
 import { COMPANY_COLOR_HEX } from "#shared/types/game";
+import { useFoyerWebSocket } from "~/composables/useFoyerWebSocket";
 
 definePageMeta({ middleware: "auth" });
 
 const route = useRoute();
 const { user } = useUserSession();
-const gameCode: string = String(route.params.code);
+const gameCode = String(route.params.code);
 const toast = useToast();
 const players = ref<Player[]>([]);
+const settings = ref<Game>();
 
 const stepper = useTemplateRef("stepper");
 const activeStep = ref("foyer-setup");
-const stepper_items = ref<StepperItem[]>([
+const stepper_items: StepperItem[] = [
   {
     title: "Foyer Setup",
     value: "foyer-setup",
@@ -116,92 +99,7 @@ const stepper_items = ref<StepperItem[]>([
     value: "game-start",
     icon: "i-myOwn-gamepad-2",
   },
-]);
-
-let settings = ref<Game>();
-let socket: WebSocket | null = null;
-let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-let closedByUs = false;
-
-async function connectWebSocket() {
-  // Fresh Ticket on every connection attempt
-  const ticket = await $fetch<{ ticket: string }>(
-    `/api/foyer/${gameCode}/ws-ticket`,
-    { method: "POST" },
-  );
-  console.log("Obtained WebSocket ticket:", ticket.ticket);
-
-  if (closedByUs) return;
-
-  // Connect to WebSocket with the obtained ticket
-  const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-  socket = new WebSocket(
-    `${protocol}//${location.host}/ws/game?ticket=${ticket.ticket}`,
-  );
-
-  // Handle incoming events from the Websocket
-  socket.onmessage = async (event) => {
-    const payloadEvent = JSON.parse(event.data);
-    console.log(`Event received: ${JSON.stringify(payloadEvent)}`);
-
-    if (
-      payloadEvent.type === "kicked" &&
-      String(payloadEvent.userId) === String(user.value?.id)
-    ) {
-      const description =
-        payloadEvent.reason === "owner_left"
-          ? "The foyer owner closed the foyer."
-          : payloadEvent.reason === "left"
-            ? "You left the foyer."
-            : "The foyer owner removed you from the game.";
-
-      toast.add({
-        title: "Removed from foyer",
-        description,
-        color: "warning",
-      });
-      await navigateTo("/play");
-      return;
-    }
-
-    if (
-      payloadEvent.type === "joined" ||
-      (payloadEvent.type === "kicked" && payloadEvent.reason !== "owner_left")
-    ) {
-      [players.value, companies.value] = await Promise.all([
-        $fetch<Player[]>(`/api/game/${gameCode}/players`),
-        $fetch<Company[]>(`/api/game/${gameCode}/companies`),
-      ]);
-    }
-
-    if (payloadEvent.type === "settings_updated") {
-      settings.value = payloadEvent.game;
-    }
-
-    if (payloadEvent.type === "company_updated") {
-      replaceCompany(payloadEvent.company as Company);
-    }
-
-    if (payloadEvent.type === "started") {
-			navigateTo(`/game/${gameCode}`);
-    }
-  };
-
-  // Handle WebSocket close event
-  socket.onclose = () => {
-    if (closedByUs) return;
-    reconnectTimer = setTimeout(connectWebSocket, 2000);
-  };
-}
-
-// Connect WebSocket on component mount
-onMounted(connectWebSocket);
-// Disconnect WebSocket on component unmount
-onBeforeUnmount(() => {
-  closedByUs = true;
-  if (reconnectTimer) clearTimeout(reconnectTimer);
-  socket?.close();
-});
+];
 
 // Forwards the session cookie during SSR (a bare $fetch would not, causing a 401 on reload)
 const requestFetch = useRequestFetch();
@@ -216,14 +114,16 @@ try {
   if (game.status === "ongoing") navigateTo(`/game/${gameCode}`);
   else if (game.status === "done") navigateTo(`/results/${gameCode}`);
 
-  players.value = await requestFetch<Player[]>(`/api/game/${gameCode}/players`, {
-    method: "GET",
-  });
-} catch (error: any) {
-  console.log(`error: ${error.message}`);
+  players.value = await requestFetch<Player[]>(
+    `/api/game/${gameCode}/players`,
+    {
+      method: "GET",
+    },
+  );
+} catch (error) {
   toast.add({
     title: "Failure",
-    description: error.statusMessage,
+    description: getApiErrorMessage(error, "Could not load the foyer."),
     color: "error",
   });
   navigateTo("/play");
@@ -241,20 +141,69 @@ const { data: companies } = await useFetch<Company[]>(
   { default: () => [] },
 );
 
-function replaceCompany(updatedCompany: Company) {
-  const index = companies.value.findIndex(
-    (company) => company.id === updatedCompany.id,
-  );
+const { replaceCompany, applyCompanyUpdate } = useFoyerWebSocket({
+  gameCode,
+  getUserId: () => user.value?.id,
+  players,
+  companies,
+  settings,
+});
 
-  if (index === -1) {
-    companies.value = [...companies.value, updatedCompany];
-    return;
-  }
+const userCompany = computed(() => {
+  const userId = user.value?.id;
+  if (userId == null) return undefined;
 
-  companies.value = companies.value.map((company, currentIndex) =>
-    currentIndex === index ? updatedCompany : company,
+  return companies.value.find(
+    (company) => String(company.userId) === String(userId),
   );
-}
+});
+
+const isCompanyConfigured = computed(() => {
+  const company = userCompany.value;
+  return (
+    !!company &&
+    company.name.trim().length > 0 &&
+    Object.values(COMPANY_COLOR_HEX).some(
+      (color) => color.toLowerCase() === company.color.toLowerCase(),
+    )
+  );
+});
+
+const currentPlayer = computed(() =>
+  players.value.find(
+    (player) => String(player.userId) === String(user.value?.id),
+  ),
+);
+
+const nonOwnerPlayers = computed(() =>
+  players.value.filter(
+    (player) => String(player.userId) !== String(settings.value?.creatorId),
+  ),
+);
+
+const readyCount = computed(
+  () => nonOwnerPlayers.value.filter((player) => player.ready).length,
+);
+
+const canStartGame = computed(
+  () =>
+    !!settings.value &&
+    players.value.length === settings.value.nPlayers &&
+    nonOwnerPlayers.value.every((player) => player.ready),
+);
+
+const primaryButtonLabel = computed(() => {
+  if (activeStep.value === "foyer-setup") return "Next";
+  if (isGameOwner.value) return "Start";
+  return currentPlayer.value?.ready ? "Unready" : "Ready";
+});
+
+const primaryButtonDisabled = computed(() => {
+  if (!stepper.value?.hasNext) return true;
+  if (activeStep.value === "foyer-setup") return false;
+
+  return isGameOwner.value ? !canStartGame.value : !currentPlayer.value;
+});
 
 async function saveCompanyConfig(config: CompanyConfig) {
   try {
@@ -302,7 +251,61 @@ async function leaveFoyer() {
   }
 }
 
+async function setReady(ready: boolean) {
+  try {
+    const company = await $fetch<Company>("/api/company/update", {
+      method: "PATCH",
+      body: { gameCode, ready },
+    });
+
+    applyCompanyUpdate(company);
+  } catch (error) {
+    toast.add({
+      title: "Could not update readiness",
+      description: getApiErrorMessage(error, "Failed to update readiness."),
+      color: "error",
+    });
+  }
+}
+
+async function handlePrimaryAction() {
+  if (activeStep.value === "foyer-setup") {
+    stepper.value?.next();
+    return;
+  }
+
+  if (isGameOwner.value) {
+    await startGame();
+    return;
+  }
+
+  if (currentPlayer.value) {
+    const ready = !currentPlayer.value.ready;
+
+    if (ready && !isCompanyConfigured.value) {
+      toast.add({
+        title: "Configure your company first",
+        description:
+          "Save a company name and color before setting yourself ready.",
+        color: "warning",
+      });
+      return;
+    }
+
+    await setReady(ready);
+  }
+}
+
 async function startGame() {
+  if (!isCompanyConfigured.value) {
+    toast.add({
+      title: "Configure your company first",
+      description: "Save a company name and color before starting the game.",
+      color: "warning",
+    });
+    return;
+  }
+
   try {
     await $fetch(`/api/game/${gameCode}/start`, { method: "POST" });
     await navigateTo(`/game/${gameCode}`);

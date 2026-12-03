@@ -6,11 +6,17 @@ import { db, games, companies } from "@utils/db";
 import { publish } from "@utils/redis";
 import { getUserId } from "@utils/user";
 
-const validInput = z.strictObject({
-  gameCode: z.string().min(6).max(12),
-  name: z.string().trim().min(1).max(20),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-});
+const validInput = z.union([
+  z.strictObject({
+    gameCode: z.string().min(6).max(12),
+    ready: z.boolean(),
+  }),
+  z.strictObject({
+    gameCode: z.string().min(6).max(12),
+    name: z.string().trim().min(1).max(20),
+    color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  }),
+]);
 
 export default defineHandler(async (event) => {
   const userId = getUserId(event);
@@ -25,6 +31,7 @@ export default defineHandler(async (event) => {
         .select({
           id: games.id,
           status: games.status,
+          creatorId: games.creatorId,
         })
         .from(games)
         .where(eq(games.idCode, body.gameCode))
@@ -42,6 +49,32 @@ export default defineHandler(async (event) => {
           statusMessage: "Company settings can only be changed in the foyer",
           status: 400,
         });
+      }
+
+      if ("ready" in body) {
+        if (game.creatorId === userId) {
+          throw new HTTPError({
+            status: 400,
+            statusMessage: "The owner does not need to ready up",
+          });
+        }
+
+        const [company] = await tx
+          .update(companies)
+          .set({ ready: body.ready })
+          .where(
+            and(eq(companies.gameId, game.id), eq(companies.userId, userId)),
+          )
+          .returning();
+
+        if (!company) {
+          throw new HTTPError({
+            status: 403,
+            statusMessage: "You are not a member of this foyer",
+          });
+        }
+
+        return company;
       }
 
       const [company] = await tx

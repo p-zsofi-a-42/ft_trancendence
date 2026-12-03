@@ -127,9 +127,21 @@
               v-if="activeTab === 'statistics'"
               :standings="standings"
             />
-            <GameViewFinance v-if="activeTab === 'finance'" :user-id="user?.id" v-model="results" />
-            <GameViewSales v-if="activeTab === 'sales'" :user-id="user?.id" v-model="results" />
-            <GameViewDevelopment v-if="activeTab === 'development'" :user-id="user?.id" v-model="results" />
+            <GameViewFinance
+              v-if="activeTab === 'finance'"
+              :user-id="user?.id"
+              v-model="results"
+            />
+            <GameViewSales
+              v-if="activeTab === 'sales'"
+              :user-id="user?.id"
+              v-model="results"
+            />
+            <GameViewDevelopment
+              v-if="activeTab === 'development'"
+              :user-id="user?.id"
+              v-model="results"
+            />
           </section>
         </main>
       </template>
@@ -220,9 +232,12 @@ try {
   console.log("User session:", JSON.stringify(user.value));
   console.log("Game data:", JSON.stringify(game));
   maxRounds.value = game.nRounds;
-  const companies = await requestFetch<Company[]>(`/api/game/${code}/companies`, {
-    method: "GET",
-  });
+  const companies = await requestFetch<Company[]>(
+    `/api/game/${code}/companies`,
+    {
+      method: "GET",
+    },
+  );
   if (game.status === "created") navigateTo(`/foyer/${game.idCode}`);
   else if (game.status === "done") navigateTo(`/results/${game.idCode}`);
   myCompany.value =
@@ -349,7 +364,8 @@ async function connectWebSocket() {
   socket.onmessage = async (event) => {
     const payloadEvent = JSON.parse(event.data) as
       | RoundStateEvent
-      | { type: "round_finished" };
+      | { type: "round_finished"; round: RoundData }
+      | { type: "game_over" };
 
     console.log(`Event received: ${JSON.stringify(payloadEvent)}`);
 
@@ -358,8 +374,8 @@ async function connectWebSocket() {
     } else if (payloadEvent.type == "round_finished") {
       await setUpTimer();
     } else if (payloadEvent.type == "game_over") {
-			navigateTo(`/results/${code}`);
-		}
+      navigateTo(`/results/${code}`);
+    }
   };
 
   socket.onopen = () => {
@@ -396,8 +412,11 @@ async function setUpTimer() {
     const state = await $fetch<RoundData>(`/api/game/${code}/round`, {
       method: "GET",
     });
-		results.value = await $fetch<RoundResult>(`/api/game/rounds/${state.round.id}/${state.round.gameId}/results`, { method: "GET" });
-		console.log(`results.value: ${JSON.stringify(results.value)}`)
+    results.value = await $fetch<RoundResult>(
+      `/api/game/rounds/${state.round.id}/${state.round.gameId}/results`,
+      { method: "GET" },
+    );
+    console.log(`results.value: ${JSON.stringify(results.value)}`);
     applyRoundState(state);
     await loadStandings();
   } catch (error: any) {
