@@ -73,7 +73,19 @@
       :ui="{
         root: 'bg-transparent text-text',
       }"
-    />
+    >
+      <template #left>
+        <div class="flex items-center gap-4 text-sm">
+          <span class="text-muted">SimConomy</span>
+          <NuxtLink to="/privacy" class="hover:underline">
+            Privacy Policy
+          </NuxtLink>
+          <NuxtLink to="/terms" class="hover:underline">
+            Terms of Service
+          </NuxtLink>
+        </div>
+      </template>
+    </UFooter>
   </div>
 </template>
 
@@ -163,7 +175,7 @@ useHead({
 
 /* Dark/Light mode*/
 const colorMode = useColorMode();
-colorMode.preference = "dark"
+colorMode.preference = "dark";
 
 function toggleTheme() {
   colorMode.preference = colorMode.value === "dark" ? "light" : "dark";
