@@ -90,7 +90,8 @@ export function calcEffects(companyResults: RoundResult, all: RoundResult[]): Ca
 		- floor(companyResults.customers * ce.churn) + ce.newCustomers;
 
 	// capital: costs are a fixed amount plus a cost per customer
-	ce.costOfService = DEFAULTS.CONST_EXPENSES + DEFAULTS.COST_CUSTOMER * ce.customers;
+	ce.costOfService = DEFAULTS.CONST_EXPENSES + DEFAULTS.COST_CUSTOMER * ce.customers
+		+ (ce.nDevelopers + ce.nSalespeople + ce.nSupport) * DEFAULTS.COST_EMPLOYEE + ce.marketing;
 	ce.revenue = ce.customers * ce.price * DEFAULTS.MONTHS; // price is per month, a round is a quarter
 	ce.profit = ce.revenue - ce.costOfService;
 	ce.capital += ce.profit;
