@@ -3,7 +3,7 @@
     <UAccordion
       :items="items"
       :ui="{
-        root: 'rounded-tl-2xl bg-bg shadow-lg',
+        root: 'rounded-tl-2xl border-1 border-border-accented bg-bg shadow-lg',
         trigger: 'px-4 py-3',
         trailingIcon: 'rotate-180 group-data-[state=open]:rotate-0',
         content: 'border-t border-accented',

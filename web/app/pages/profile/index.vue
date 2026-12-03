@@ -2,7 +2,7 @@
   <UContainer v-if="user" class="flex flex-col h-9/10 items-center min-w-dvh">
     <UCard
       :ui="{
-        root: 'text-text w-full h-fit',
+        root: 'text-text w-full h-fit max-h-[90dvh] overflow-y-auto',
       }"
       variant="foyer"
     >
