@@ -1,3 +1,41 @@
+<template>
+  <UContainer class="flex flex-col h-9/10 items-center min-w-dvh">
+    <UCard
+      v-if="user"
+      :ui="{
+        root: 'text-text flex h-full w-full flex-col',
+        body: 'flex flex-1 flex-col',
+      }"
+    >
+      <template #header>
+        <div class="flex items-center gap-3">
+          <CustomUser :user="user" size="3xl" />
+          <UBadge
+            :label="online ? 'Online' : 'Offline'"
+            :color="online ? 'success' : 'neutral'"
+            variant="subtle"
+          />
+        </div>
+      </template>
+      <div class="flex flex-1 flex-col items-center justify-center gap-2">
+        <UIcon name="i-lucide-ghost" class="size-20" />
+        <p class="text-sm">No further information</p>
+      </div>
+    </UCard>
+
+    <UCard v-else-if="error" :ui="{ root: 'text-text' }">
+      <p>Profile not available.</p>
+    </UCard>
+    <UButton
+      icon="i-lucide-arrow-left"
+      label="Back"
+      variant="ghost"
+      class="mt-2"
+      @click="goBack"
+    />
+  </UContainer>
+</template>
+
 <script setup lang="ts">
 import type { UserSummary } from "#shared/types/friends";
 
@@ -19,32 +57,3 @@ function goBack() {
   else navigateTo("/social");
 }
 </script>
-
-<template>
-  <UContainer class="py-4">
-    <UCard v-if="user" :ui="{ root: 'text-text' }">
-      <template #header>
-        <div class="flex items-center gap-3">
-          <CustomUser :user="user" size="3xl" />
-          <UBadge
-            :label="online ? 'Online' : 'Offline'"
-            :color="online ? 'success' : 'neutral'"
-            variant="subtle"
-          />
-        </div>
-      </template>
-      <h3 class="font-semibold">Game stats</h3>
-      <p>Game stats coming soon.</p>
-    </UCard>
-    <UCard v-else-if="error" :ui="{ root: 'text-text' }">
-      <p>Profile not available.</p>
-    </UCard>
-    <UButton
-      icon="i-lucide-arrow-left"
-      label="Back"
-      variant="ghost"
-      class="mt-2"
-      @click="goBack"
-    />
-  </UContainer>
-</template>
