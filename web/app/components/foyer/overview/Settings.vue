@@ -149,8 +149,8 @@ const settingsSchema = z.object({
   nPlayers: z
     .number({ error: "Enter a valid number" })
     .int("Must be a whole number")
-    .min(limits.nPlayers.min, "Choose a value from 1 to 5")
-    .max(limits.nPlayers.max, "Choose a value from 1 to 5"),
+    .min(limits.nPlayers.min, "Choose a value from 2 to 5")
+    .max(limits.nPlayers.max, "Choose a value from 2 to 5"),
 
   nRounds: z
     .number({ error: "Enter a valid number" })
@@ -161,8 +161,8 @@ const settingsSchema = z.object({
   seedCapital: z
     .number({ error: "Enter a valid number" })
     .int("Must be a whole number")
-    .min(limits.seedCapital.min, "Choose a value from 1 to 1.000.000")
-    .max(limits.seedCapital.max, "Choose a value from 1 to 1.000.000"),
+    .min(limits.seedCapital.min, "Choose a value from 100.000 to 100.000.000")
+    .max(limits.seedCapital.max, "Choose a value from 100.000 to 100.000.000"),
 
   minutesPerRound: z
     .number({ error: "Enter a valid number" })
