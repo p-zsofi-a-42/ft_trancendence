@@ -100,7 +100,7 @@ async function create() {
 
 const codeState = reactive({ code: "" });
 
-async function join(event: FormSubmitEvent<string>) {
+async function join(event: FormSubmitEvent<{ code: string }>) {
   try {
     await $fetch(`/api/company/create`, {
       method: "POST",
