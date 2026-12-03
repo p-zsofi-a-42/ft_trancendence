@@ -75,3 +75,19 @@ describe('game/[code]/results.get.ts', () => {
     expect(mocks.callUserService).toHaveBeenCalledWith('/users/players', expect.objectContaining({ userId: '7' }))
   })
 })
+
+describe('game/invite.post.ts', () => {
+  it('opens the conversation with the friend by id, then posts the invite in it', async () => {
+    mocks.callUserService.mockResolvedValueOnce({ id: '5' }).mockResolvedValueOnce({ id: '9' })
+    const result = await (await loadRoute('game/invite.post.ts'))(
+      makeEvent({ user: asUser({ id: '7' }), body: { friendId: '8', gameCode: 'ABC123' } }),
+    )
+
+    expect(result).toEqual({ success: true })
+    expect(mocks.callUserService.mock.calls[0]).toEqual(['/chats', { body: { id: '8' }, userId: '7' }])
+    expect(mocks.callUserService.mock.calls[1]).toEqual([
+      '/chats/5/messages',
+      { body: { body: 'Join my foyer! Use code: ABC123' }, userId: '7' },
+    ])
+  })
+})

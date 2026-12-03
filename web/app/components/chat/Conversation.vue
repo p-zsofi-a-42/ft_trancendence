@@ -40,7 +40,20 @@
             "
           >
             <p class="whitespace-pre-wrap wrap-anywhere">
-              {{ message.body }}
+              <template
+                v-for="(segment, index) in parseFoyerInvite(message.body)"
+                :key="index"
+              >
+                <NuxtLink
+                  v-if="segment.type === 'invite'"
+                  :to="`/join/${segment.code}`"
+                  class="font-bold underline"
+                  title="Join this foyer"
+                >
+                  {{ segment.code }}
+                </NuxtLink>
+                <template v-else>{{ segment.text }}</template>
+              </template>
             </p>
             <time class="text-xs">{{
               new Date(message.created_at).toLocaleTimeString()
