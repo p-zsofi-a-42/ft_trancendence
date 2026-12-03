@@ -47,7 +47,10 @@
             <div
               class="flex h-14 min-w-0 items-center gap-4 px-3 border-3 border-r-0 border-primary rounded-bl-2xl bg-bg"
             >
-              <span class="flex items-center gap-1 font-semibold" title="Capital">
+              <span
+                class="flex items-center gap-1 font-semibold"
+                title="Capital"
+              >
                 <UIcon name="i-lucide-wallet" />{{ formatMoney(money) }}
               </span>
               <span class="hidden items-center gap-1 sm:flex" title="Customers">
@@ -94,7 +97,7 @@
               >
                 <UButton
                   icon="i-lucide-pause"
-                  class="rounded-l-none rounded-t-none min-w-12 min-h-fit justify-center"
+                  class="rounded-l-none rounded-t-none min-w-12 min-h-full justify-center"
                   :disabled="!isGameOwner"
                   @click="pauseRound"
                 />
@@ -241,8 +244,9 @@ try {
   if (game.status === "created") navigateTo(`/foyer/${game.idCode}`);
   else if (game.status === "done") navigateTo(`/results/${game.idCode}`);
   myCompany.value =
-    companies.find((c: Company) => String(c.userId) === String(user.value.id)) ??
-    null;
+    companies.find(
+      (c: Company) => String(c.userId) === String(user.value.id),
+    ) ?? null;
   if (!myCompany.value) navigateTo("/play");
 } catch (error) {
   console.error("Error fetching game data:", error);
@@ -262,15 +266,21 @@ const timerProgress = computed(() => {
   const total = game.minutesPerRound * 60_000;
   return total > 0 ? Math.min(100, (remainingMs.value / total) * 100) : 0;
 });
-const ranked = computed(() => (standings.value ? rankStandings(standings.value) : []));
-const me = computed(() => ranked.value.find((c) => c.id === myCompany.value?.id));
+const ranked = computed(() =>
+  standings.value ? rankStandings(standings.value) : [],
+);
+const me = computed(() =>
+  ranked.value.find((c) => c.id === myCompany.value?.id),
+);
 const news = computed(() =>
   standings.value ? deriveNews(standings.value, myCompany.value?.id) : [],
 );
 
 async function loadStandings() {
   try {
-    standings.value = await $fetch<GameStandings>(`/api/game/${code}/standings`);
+    standings.value = await $fetch<GameStandings>(
+      `/api/game/${code}/standings`,
+    );
   } catch (error) {
     console.error("Could not load the standings:", error);
   }
