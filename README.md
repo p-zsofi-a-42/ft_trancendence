@@ -1,11 +1,11 @@
-*This project has been created as part of the 42 curriculum by eadlim, ejakob, zpalotas, cgeringe.*
+*This project has been created as part of the 42 curriculum by ejakob, eadlim, zpalotas, cgeringe.*
 
 # SimConomy
 
 ## Description
 
 **SimConomy** is a multiplayer, real-time business simulation game for the browser. Each player runs a software
-startup. Every round (a "quarter") all players secretly decide how many developers and salespeople to hire, which
+startup. Every round (a "quarter") all players secretly decide how many developers, customer-supporter and salespeople to hire, which
 price to charge and how much to spend on marketing. When the round timer ends, a market model resolves everyone's
 decisions at once: companies compete for the same pool of customers, and the player whose company ends with the best
 numbers wins. Around the game there is a full social platform: accounts, friends, chat, profiles and an admin
@@ -16,7 +16,7 @@ small services behind one HTTPS entry point and started with a single command.
 
 ### Key features
 
-- Create a game "foyer" with 1–5 players, invite friends by code or directly from chat, configure rounds, round
+- Create a game "foyer" with 2–5 players, invite friends by code or directly from chat, configure rounds, round
   length and starting capital.
 - Live game: round timer, decision forms (developers, sales, price, marketing), finance / sales / development /
   statistics views, pause and resume, results page with per-round charts.
@@ -32,7 +32,7 @@ small services behind one HTTPS entry point and started with a single command.
 
 | Tool | Notes |
 |---|---|
-| Docker and Docker Compose v2 | Everything (web, services, databases, Redis, proxy) runs in containers |
+| Docker and Docker Compose | Everything (web, services, databases, Redis, proxy) runs in containers |
 | `make`, `bash` | Wrapper commands and the setup script |
 | Google Chrome (latest stable) | Target browser. Port 80 and 443 must be free, or set `HTTP_PORT` / `HTTPS_PORT` |
 | A GitHub OAuth app (optional) | Only needed for "Sign in with GitHub". Callback: `https://localhost/api/auth/oauth/callback` |
@@ -43,21 +43,13 @@ Node.js is **not** needed on the host; Node 24 runs inside the containers.
 
 Credentials live in a local `.env` that is ignored by Git. [`.env.example`](.env.example) lists every variable.
 
-```bash
-./setup.sh
-```
-
-`setup.sh` asks for the database and admin credentials (empty input reuses the defaults in `secrets/`), generates the
-random token secrets, writes `.env` and `web/.env`, builds the development images, initialises the databases and
-creates the `.setup-complete` flag. To set it up by hand, copy `.env.example` to `.env` (and `web/.env.example` to
-`web/.env`) and fill in all values. After the script, open `.env` and check that no `your_…_here` placeholder is left
-(for example the `GAME_DB_*` values). Notes:
+Notes:
 
 - `NUXT_OAUTH_GITHUB_CLIENT_ID` / `NUXT_OAUTH_GITHUB_CLIENT_SECRET` come from your GitHub OAuth app. Generate
   `NUXT_OAUTH_TOKEN_KEY` with `openssl rand -base64 32`.
 - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` define the first admin account (created when the user database is
   first initialised). Leave `ADMIN_PASSWORD` empty to skip it.
-- Passwords and keys reach the containers as Docker secrets, not environment variables. See [setup.md](setup.md).
+- Passwords and keys reach the containers as Docker secrets, not environment variables.
 
 ### Run
 
@@ -88,7 +80,7 @@ networks.
 | `make test` | Web unit and component tests (in a container) |
 | `make test-user-service` | User service integration tests on a throwaway stack |
 
-More on rebuilds, cleanup and database initialisation: [setup.md](setup.md). Test layers and how to write tests:
+Test layers and how to write tests:
 [web/test/test.md](web/test/test.md). Smoke tests with `curl` live in [tests/](tests).
 
 ## Team Information
@@ -116,7 +108,7 @@ More on rebuilds, cleanup and database initialisation: [setup.md](setup.md). Tes
 | Frontend | [Nuxt 4](https://nuxt.com) (Vue 3, TypeScript), [Nuxt UI 4](https://ui.nuxt.com) and [Tailwind CSS 4](https://tailwindcss.com), `nuxt-charts`, light/dark theme |
 | Backend for frontend (BFF) | Nuxt's Nitro server: session cookies (`nuxt-auth-utils`), input validation with [zod](https://zod.dev), WebSocket routes, signed calls to the services |
 | User service | [Nitro](https://nitro.build) (TypeScript), [Drizzle ORM](https://orm.drizzle.team), scrypt password hashing, `otpauth` for TOTP, Redis rate limiting |
-| Game service | Nitro v3 (TypeScript), Drizzle ORM, `mathjs`, a round scheduler plugin |
+| Game service | Nitro (TypeScript), Drizzle ORM, `mathjs`, a round scheduler plugin |
 | Databases | PostgreSQL 16, one database per service (`user-db`, `game-db`) |
 | Cache / messaging | Redis 7 (presence, rate limits, pub/sub for chat and game events; nothing persisted) |
 | Edge | Caddy 2 (HTTPS with an internal CA, HSTS, WebSocket proxying) |
@@ -241,10 +233,7 @@ Contributors are derived from the Git history (see [Individual Contributions](#i
 | 9 | Use an ORM for the database (Drizzle) | Minor | 1 |
 | 10 | Remote authentication with OAuth 2.0 (GitHub) | Minor | 1 |
 | 11 | Two-factor authentication (TOTP) | Minor | 1 |
-| 12 | Game statistics and match history | Minor | 1 |
-| 13 | Advanced chat features | Minor | 1 |
-| 14 | Game customization options | Minor | 1 |
-| | **Total** | 8 Major + 6 Minor | **22** |
+| | **Total** | 8 Major + 3 Minor | **19** |
 
 ### Justification and implementation
 
@@ -274,19 +263,8 @@ Contributors are derived from the Git history (see [Individual Contributions](#i
 10. **OAuth (Minor):** GitHub login with state and PKCE; works together with 2FA. *cgeringe.*
 11. **2FA (Minor):** TOTP (RFC 6238) with locally generated QR codes, hashed recovery codes and rate limiting.
     *cgeringe, zpalotas.*
-12. **Game statistics and match history (Minor):** per-round history of every company is stored and shown as
-    selectable charts on the results page. *ejakob, cgeringe, eadlim.*
-13. **Advanced chat (Minor):** block users, game invitations from chat, access to profiles from chat, persistent
-    history. *cgeringe, ejakob.*
-14. **Game customization (Minor):** the host configures number of players, number of rounds, minutes per round and
-    starting capital (with defaults), and each player chooses a company name and colour. *ejakob, eadlim.*
-
-> Modules are only worth points if they work during the evaluation. The team should re-check items 12 and 13
-> against the subject's bullet lists (see [Known limitations](#known-limitations)).
 
 ## Individual Contributions
-
-*Drafted from the Git history and the code layout; each member should review and complete their own section.*
 
 ### ejakob (Product Owner)
 - Game concept and rules; game service (create/update games, companies, rounds, results), scheduler that closes
@@ -308,7 +286,6 @@ Contributors are derived from the Git history (see [Individual Contributions](#i
 - User service: registration, login, password handling, profile, avatar, account deletion, friends, blocks, chat,
   presence, admin API, OAuth (GitHub, PKCE), 2FA, rate limiting.
 - Web BFF routes and frontend pages for login, register, profile, social, chats, admin.
-- Documentation in [doc/](doc), user service and web test suites, security reviews.
 - *Challenges:* keeping presence and chat consistent across several tabs and friend changes (solved with Redis
   pub/sub, a Lua script for atomic online/offline transitions and periodic snapshots); keeping credentials out of
   `docker inspect` (Docker secrets plus an entrypoint).
@@ -319,20 +296,6 @@ Contributors are derived from the Git history (see [Individual Contributions](#i
   messages.
 - *Challenges:* reproducible environments on school computers (dev/prod profiles that do not clash, no stale
   anonymous volumes).
-
-## Known limitations
-
-These are honest gaps found while writing this README and should be resolved before the evaluation:
-
-- **Privacy Policy and Terms of Service pages** are mandatory by the subject, but are not implemented yet. Add the
-  pages and link them from the footer.
-- **Advanced chat:** typing indicators, read receipts and game/tournament notifications in chat are not
-  implemented (blocking, invitations, profile access and persistent history are).
-- **Game statistics:** round history, charts, a live leaderboard and a derived news feed exist; achievements do not.
-- **OAuth:** token refresh/revocation handling and error pages for the OAuth routes are still open (see the OAuth
-  notes in [doc/OAuth.md](doc/OAuth.md)); only GitHub is configured as a provider.
-- **Results page:** the formula-based chart is a placeholder.
-- The game is not covered by automated tests yet.
 
 ## Resources
 
@@ -357,7 +320,6 @@ AI assistants were used for:
 
 - **Code assistance:** suggestions and refactoring help while writing the frontend, BFF routes and services.
 - **Test writing:** drafting component, unit and integration tests, which were then run and adjusted by the authors.
-- **Documentation drafts:** first versions of the files in [doc/](doc), [setup.md](setup.md) and this README.
 
 All AI output was reviewed, tested and understood by the team before being merged; the architecture, security
 design and game design are the team's own decisions.
