@@ -6,6 +6,7 @@
         root: 'text-text flex h-full w-full flex-col',
         body: 'flex flex-1 flex-col',
       }"
+      variant="soft"
     >
       <template #header>
         <div class="flex items-center gap-3">
@@ -18,7 +19,7 @@
         </div>
       </template>
       <div class="flex flex-1 flex-col items-center justify-center gap-2">
-        <UIcon name="i-lucide-ghost" class="size-20" />
+        <UIcon name="i-myOwn-ghost" class="size-20" />
         <p class="text-sm">No further information</p>
       </div>
     </UCard>
@@ -27,7 +28,7 @@
       <p>Profile not available.</p>
     </UCard>
     <UButton
-      icon="i-lucide-arrow-left"
+      icon="i-myOwn-arrow-left"
       label="Back"
       variant="ghost"
       class="mt-2"

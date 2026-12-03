@@ -10,13 +10,13 @@
     <template #header>
       <div class="flex shrink-0">
         <UButton
-          icon="i-lucide-arrow-left"
+          icon="i-myOwn-arrow-left"
           aria-label="Back to messages"
           @click="emit('close')"
         />
         <CustomUser :user="props.friendUser" class="mx-auto" />
         <UButton
-          icon="i-lucide-info"
+          icon="i-myOwn-user"
           aria-label="View profile"
           @click="viewProfile"
         />
@@ -240,7 +240,6 @@ async function send() {
     }, 0);
   }
 }
-
 </script>
 
 <style scoped lang="css">

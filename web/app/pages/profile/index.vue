@@ -4,6 +4,7 @@
       :ui="{
         root: 'text-text w-full h-fit',
       }"
+      variant="foyer"
     >
       <template #header>
         <CustomUser :user="user" size="3xl" />

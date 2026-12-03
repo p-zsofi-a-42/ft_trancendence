@@ -1,41 +1,43 @@
 <template>
   <div class="flex flex-col gap-4 w-full">
-    <div
-      class="grid gap-4"
-      :class="resize ? 'grid-cols-2' : 'grid-cols-4'"
-    >
+    <div class="grid gap-4" :class="resize ? 'grid-cols-2' : 'grid-cols-4'">
       <GameKpiCard
         label="Capital"
-        icon="i-lucide-wallet"
+        icon="i-myOwn-wallet"
         :value="formatMoney(results.capital)"
-        :delta="me?.previous ? results.capital - me.previous.capital : undefined"
+        :delta="
+          me?.previous ? results.capital - me.previous.capital : undefined
+        "
         :format-delta="(v) => `${formatSigned(v)}€`"
       />
       <GameKpiCard
         label="Customers"
-        icon="i-lucide-users"
+        icon="i-myOwn-users"
         :value="results.customers"
-        :delta="me?.previous ? results.customers - me.previous.customers : undefined"
+        :delta="
+          me?.previous ? results.customers - me.previous.customers : undefined
+        "
       />
       <GameKpiCard
         label="Quality"
-        icon="i-lucide-gem"
+        icon="i-myOwn-gem"
         :value="results.quality"
-        :delta="me?.previous ? results.quality - me.previous.quality : undefined"
+        :delta="
+          me?.previous ? results.quality - me.previous.quality : undefined
+        "
       />
       <GameKpiCard
         label="Valuation"
-        icon="i-lucide-chart-no-axes-combined"
+        icon="i-myOwn-chart-no-axes-combined"
         :value="me ? formatMoney(me.latest.valuation) : '–'"
-        :delta="me?.previous ? me.latest.valuation - me.previous.valuation : undefined"
+        :delta="
+          me?.previous ? me.latest.valuation - me.previous.valuation : undefined
+        "
         :format-delta="(v) => `${formatSigned(v)}€`"
       />
     </div>
 
-    <div
-      class="grid gap-4"
-      :class="resize ? 'grid-cols-1' : 'grid-cols-2'"
-    >
+    <div class="grid gap-4" :class="resize ? 'grid-cols-1' : 'grid-cols-2'">
       <UCard variant="subtle" class="w-full">
         <template #header>
           <h3 class="font-semibold">Your decisions this round</h3>
@@ -69,11 +71,7 @@
           <h3 class="font-semibold">Leaderboard</h3>
         </template>
         <p v-if="!ranked.length" class="text-sm text-text-muted">Loading…</p>
-        <GameLeaderboard
-          v-else
-          :ranked="ranked"
-          :my-company-id="myCompanyId"
-        />
+        <GameLeaderboard v-else :ranked="ranked" :my-company-id="myCompanyId" />
       </UCard>
     </div>
 
@@ -81,7 +79,13 @@
       v-if="myHistory.length > 1"
       title="Your capital per round"
       :labels="labels"
-      :series="[{ name: 'Capital', color: myColor, values: myHistory.map((p) => p.capital) }]"
+      :series="[
+        {
+          name: 'Capital',
+          color: myColor,
+          values: myHistory.map((p) => p.capital),
+        },
+      ]"
       :y-formatter="formatMoney"
       :height="250"
     />
@@ -107,7 +111,9 @@ const myCompany = computed(() =>
 const myHistory = computed(() => myCompany.value?.history ?? []);
 const myColor = computed(() => myCompany.value?.color ?? "#f97316");
 const labels = computed(() =>
-  myHistory.value.map((p) => (p.roundIndex === 0 ? "Start" : `R${p.roundIndex}`)),
+  myHistory.value.map((p) =>
+    p.roundIndex === 0 ? "Start" : `R${p.roundIndex}`,
+  ),
 );
 
 const spending = computed(() => plannedSpending(props.results));

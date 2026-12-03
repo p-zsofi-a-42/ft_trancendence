@@ -3,16 +3,14 @@
   <div class="h-[90vh] w-full my-4">
     <UButton
       class="mobile-sidebar-toggle mobile-sidebar-toggle--left"
-      :icon="
-        leftOpen ? 'i-lucide-panel-left-close' : 'i-lucide-panel-left-open'
-      "
+      :icon="leftOpen ? 'i-myOwn-panel-left-close' : 'i-myOwn-panel-left-open'"
       :aria-label="leftOpen ? 'Close game menu' : 'Open game menu'"
       @click="leftOpen = !leftOpen"
     />
     <UButton
       class="mobile-sidebar-toggle mobile-sidebar-toggle--right"
       :icon="
-        rightOpen ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'
+        rightOpen ? 'i-myOwn-panel-right-close' : 'i-myOwn-panel-right-open'
       "
       :aria-label="rightOpen ? 'Close news sidebar' : 'Open news sidebar'"
       @click="rightOpen = !rightOpen"
@@ -51,10 +49,10 @@
                 class="flex items-center gap-1 font-semibold"
                 title="Capital"
               >
-                <UIcon name="i-lucide-wallet" />{{ formatMoney(money) }}
+                <UIcon name="i-myOwn-wallet" />{{ formatMoney(money) }}
               </span>
               <span class="hidden items-center gap-1 sm:flex" title="Customers">
-                <UIcon name="i-lucide-users" />{{ results?.customers ?? 0 }}
+                <UIcon name="i-myOwn-users" />{{ results?.customers ?? 0 }}
               </span>
             </div>
 
@@ -82,7 +80,7 @@
                 class="hidden items-center gap-1 pl-3 sm:flex"
                 title="Your rank by valuation"
               >
-                <UIcon name="i-lucide-trophy" />#{{ me.rank }} ·
+                <UIcon name="i-myOwn-trophy" />#{{ me.rank }} ·
                 {{ formatMoney(me.latest.valuation) }}
               </span>
               <UModal
@@ -96,7 +94,7 @@
                 }"
               >
                 <UButton
-                  icon="i-lucide-pause"
+                  icon="i-myOwn-pause"
                   class="rounded-l-none rounded-t-none min-w-12 min-h-full justify-center"
                   :disabled="!isGameOwner"
                   @click="pauseRound"

@@ -1,21 +1,21 @@
 :root {
   /* Text */
   --ui-text-dimmed: var(--color-mygray-700);
-  --ui-text-muted: var(--color-mygray-500);
-  --ui-text-toned: var(--color-mygray-600);
+  --ui-text-muted: var(--color-mygray-700);
+  --ui-text-toned: var(--color-mygray-800);
   --ui-text: var(--color-mygray-900);
-  --ui-text-highlighted: var(--color-mygray-700);
-  --ui-text-inverted: var(--color-mygray-50);
+  --ui-text-highlighted: var(--color-mygray-950);
+  --ui-text-inverted: #ffffff;
   /* Background */
   --ui-bg: var(--color-myblue-50);
   --ui-bg-muted: var(--color-myblue-100);
-  --ui-bg-elevated: var(--color-myblue-300);
-  --ui-bg-accented: var(--color-myblue-400);
+  --ui-bg-elevated: var(--color-myblue-100);
+  --ui-bg-accented: var(--color-myblue-200);
   --ui-bg-inverted: var(--color-myblue-800);
   /* Border */
-  --ui-border: var(--color-mygray-200);
-  --ui-border-muted: var(--color-mygray-200);
-  --ui-border-accented: var(--color-mygray-300);
+  --ui-border: var(--color-mygray-400);
+  --ui-border-muted: var(--color-mygray-300);
+  --ui-border-accented: var(--color-mygray-600);
   --ui-border-inverted: var(--color-mygray-900);
   /* Other */
   --ui-radius: 0.25rem;
@@ -149,6 +149,14 @@
   --color-myor-a-800: #68250d;
   --color-myor-a-900: #43190a;
   --color-myor-a-950: #2c1007;
+}
+
+:root:not(.dark) {
+  --ui-color-secondary-500: var(--color-myor-b-700);
+  --ui-color-success-500: var(--color-mysuccess-800);
+  --ui-color-info-500: var(--color-myblue-700);
+  --ui-color-warning-500: var(--color-mywarning-800);
+  --ui-color-error-500: var(--color-myerror-700);
 }
 
 .dark {

@@ -1,7 +1,7 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: "myprimary",
+      primary: "myor-a",
       secondary: "myor-b",
       neutral: "mygray",
       success: "mysuccess",
@@ -29,7 +29,7 @@ export default defineAppConfig({
       variants: {
         variant: {
           foyer: {
-            root: ["bg-elevated/50", "w-full min-w-0", "text-default"],
+            root: ["bg-elevated/75", "w-full min-w-0", "text-default"],
           },
         },
       },
@@ -50,7 +50,7 @@ export default defineAppConfig({
           color: "primary",
           variant: "foyer",
           class:
-            "text-text bg-primary hover:bg-primary/75 active:bg-primary/75 disabled:bg-primary aria-disabled:bg-primary outline-primary/25 focus-visible:outline-3 block mt-4",
+            "text-inverted bg-primary hover:bg-primary/75 active:bg-primary/75 disabled:bg-primary aria-disabled:bg-primary outline-primary/25 focus-visible:outline-3 block mt-4",
         },
       ],
     },

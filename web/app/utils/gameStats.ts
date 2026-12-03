@@ -57,7 +57,10 @@ const byStanding = (a: StandingsPoint, b: StandingsPoint) =>
   b.valuation - a.valuation || b.capital - a.capital;
 
 // Ranks the companies by valuation (ties by capital) at the given round index
-function rankAt(companies: StandingsCompany[], index: number): Map<number, number> {
+function rankAt(
+  companies: StandingsCompany[],
+  index: number,
+): Map<number, number> {
   const ranked = companies
     .map((c) => ({ id: c.id, point: pointAt(c, index) }))
     .filter((e): e is { id: number; point: StandingsPoint } => !!e.point)
@@ -66,7 +69,10 @@ function rankAt(companies: StandingsCompany[], index: number): Map<number, numbe
 }
 
 export const latestRoundIndex = (s: GameStandings): number =>
-  Math.max(0, ...s.companies.flatMap((c) => c.history.map((p) => p.roundIndex)));
+  Math.max(
+    0,
+    ...s.companies.flatMap((c) => c.history.map((p) => p.roundIndex)),
+  );
 
 export function rankStandings(s: GameStandings): RankedCompany[] {
   const last = latestRoundIndex(s);
@@ -96,10 +102,7 @@ const NEWS_LIMIT = 30;
  * so it is identical after a reload. Index k of the history is the outcome of round k - 1.
  * Hints are only about the player's own company and only for the latest round.
  */
-export function deriveNews(
-  s: GameStandings,
-  myCompanyId?: number,
-): NewsItem[] {
+export function deriveNews(s: GameStandings, myCompanyId?: number): NewsItem[] {
   const items: NewsItem[] = [];
   const last = latestRoundIndex(s);
 
@@ -115,7 +118,7 @@ export function deriveNews(
       items.push({
         id: `r${k}-summary`,
         round,
-        icon: "i-lucide-flag",
+        icon: "i-myOwn-flag",
         tone: "neutral",
         text: `Round ${round} is over. ${companyLabel(leaderCompany)} leads with a valuation of ${formatMoney(leaderPoint.valuation)}.`,
       });
@@ -128,11 +131,14 @@ export function deriveNews(
       const name = companyLabel(c);
       const gained = now.customers - before.customers;
 
-      if (before.customers > 0 && gained >= Math.max(5, before.customers * 0.25)) {
+      if (
+        before.customers > 0 &&
+        gained >= Math.max(5, before.customers * 0.25)
+      ) {
         items.push({
           id: `r${k}-${c.id}-grow`,
           round,
-          icon: "i-lucide-trending-up",
+          icon: "i-myOwn-trending-up",
           tone: "success",
           text: `${name} won ${gained} customers and now serves ${now.customers}.`,
         });
@@ -140,7 +146,7 @@ export function deriveNews(
         items.push({
           id: `r${k}-${c.id}-loss`,
           round,
-          icon: "i-lucide-trending-down",
+          icon: "i-myOwn-trending-down",
           tone: "error",
           text: `${name} lost ${-gained} customers.`,
         });
@@ -150,7 +156,7 @@ export function deriveNews(
         items.push({
           id: `r${k}-${c.id}-cut`,
           round,
-          icon: "i-lucide-tag",
+          icon: "i-myOwn-tag",
           tone: "warning",
           text: `${name} cut its price from ${formatMoney(before.price)} to ${formatMoney(now.price)}.`,
         });
@@ -158,7 +164,7 @@ export function deriveNews(
         items.push({
           id: `r${k}-${c.id}-raise`,
           round,
-          icon: "i-lucide-tag",
+          icon: "i-myOwn-tag",
           tone: "neutral",
           text: `${name} raised its price to ${formatMoney(now.price)}.`,
         });
@@ -166,16 +172,22 @@ export function deriveNews(
 
       const rankNow = ranksNow.get(c.id);
       const rankBefore = ranksBefore.get(c.id);
-      if (rankNow !== undefined && rankBefore !== undefined && rankNow < rankBefore) {
+      if (
+        rankNow !== undefined &&
+        rankBefore !== undefined &&
+        rankNow < rankBefore
+      ) {
         const overtaken = [...ranksBefore.entries()]
-          .filter(([id, r]) => r < rankBefore && (ranksNow.get(id) ?? 0) > rankNow)
+          .filter(
+            ([id, r]) => r < rankBefore && (ranksNow.get(id) ?? 0) > rankNow,
+          )
           .map(([id]) => s.companies.find((o) => o.id === id))
           .filter((o): o is StandingsCompany => !!o);
         if (overtaken.length) {
           items.push({
             id: `r${k}-${c.id}-overtake`,
             round,
-            icon: "i-lucide-arrow-up-right",
+            icon: "i-myOwn-arrow-up-right",
             tone: c.id === myCompanyId ? "success" : "neutral",
             text: `${name} overtook ${overtaken.map(companyLabel).join(" and ")}.`,
           });
@@ -203,23 +215,49 @@ function ownHints(
 
   const hints: NewsItem[] = [];
   const hint = (key: string, icon: string, tone: NewsTone, text: string) =>
-    hints.push({ id: `hint-${last}-${key}`, round: last + 1, icon, tone, text });
+    hints.push({
+      id: `hint-${last}-${key}`,
+      round: last + 1,
+      icon,
+      tone,
+      text,
+    });
   const rivals = s.companies
     .filter((c) => c.id !== me.id)
     .map((c) => pointAt(c, last))
     .filter((p): p is StandingsPoint => !!p);
 
   if (last === 0)
-    hint("start", "i-lucide-lightbulb", "neutral", "Hire people, set your price and save your decisions before the timer runs out.");
+    hint(
+      "start",
+      "i-myOwn-lightbulb",
+      "neutral",
+      "Hire people, set your price and save your decisions before the timer runs out.",
+    );
   if (now.capital < s.seedCapital * 0.2)
-    hint("cash", "i-lucide-triangle-alert", "warning", "Your capital is running low. Every employee costs money each round.");
+    hint(
+      "cash",
+      "i-myOwn-triangle-exclamation-point",
+      "warning",
+      "Your capital is running low. Every employee costs money each round.",
+    );
   if (rivals.length) {
     const avg = (f: (p: StandingsPoint) => number) =>
       rivals.reduce((sum, p) => sum + f(p), 0) / rivals.length;
     if (now.quality < avg((p) => p.quality) * 0.9)
-      hint("quality", "i-lucide-lightbulb", "neutral", "Your product quality is below the market average. Developers improve it.");
+      hint(
+        "quality",
+        "i-myOwn-lightbulb",
+        "neutral",
+        "Your product quality is below the market average. Developers improve it.",
+      );
     if (now.price > avg((p) => p.price) * 1.2)
-      hint("price", "i-lucide-lightbulb", "neutral", "You are priced well above your rivals. Customers may prefer a cheaper offer.");
+      hint(
+        "price",
+        "i-myOwn-lightbulb",
+        "neutral",
+        "You are priced well above your rivals. Customers may prefer a cheaper offer.",
+      );
   }
   return hints;
 }
